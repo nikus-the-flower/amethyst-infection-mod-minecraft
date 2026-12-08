@@ -1,241 +1,250 @@
-# Производительность мода: что известно и как проверять новое
+# Mod performance: what we know and how to check new work
 
-Собрано по итогам оптимизации (декабрь 2026): анализ кода, профили spark, разборы нескольких
-нейросетей и проверка их выводов. Новая фича проверяется по **чек-листу (раздел 4)**, а не
-оптимизируется с нуля.
+Collected after the optimization pass (December 2026): code analysis, spark profiles, write-ups from
+several AI models and a check of their conclusions. New features are checked against the
+**checklist (section 4)** instead of being optimized from scratch.
 
 ---
 
-## 1. Итог замеров
+## 1. Measured results
 
-Худший случай во всём моде — **5-я фаза Сердца** (CATACLYSM, DOUBLE_SPIRAL, RAIN_GROW, LASER_STORM,
-до ~150 рун и шипов одновременно). Тестовая машина: i7-14650HX, RTX 4070 Laptop, Sodium + Iris,
-96 модов.
+The worst case in the whole mod is **the Heart's 5th phase** (CATACLYSM, DOUBLE_SPIRAL, RAIN_GROW,
+LASER_STORM, up to ~150 runes and spikes at once). Test machine: i7-14650HX, RTX 4070 Laptop,
+Sodium + Iris, 96 mods.
 
-| Режим (32 чанка, 5-я фаза) | До | После | Примечание |
+| Mode (32 chunks, 5th phase) | Before | After | Note |
 |---|---|---|---|
-| С шейдерами | 15 FPS (p99.5 = 13), GPU 74% | **107 FPS** (p50 106, p99.5 52), GPU **100%** | упор теперь в видеокарту и шейдерпак |
-| Без шейдеров | 46 FPS (p99.5 = 20) | **287 FPS** (p50 295, p99.5 202) | мод ≈ 5% кадра |
-| Встроенный сервер | 27 мс/тик | 7.5 мс/тик | из 50 допустимых |
-| `[Iris] Shadow info: E:` | 44 сущности в тенях | 4 | |
+| With shaders | 15 FPS (p99.5 = 13), GPU 74% | **107 FPS** (p50 106, p99.5 52), GPU **100%** | now bound by the GPU and the shader pack |
+| Without shaders | 46 FPS (p99.5 = 20) | **287 FPS** (p50 295, p99.5 202) | the mod is ≈ 5% of a frame |
+| Integrated server | 27 ms/tick | 7.5 ms/tick | out of the 50 allowed |
+| `[Iris] Shadow info: E:` | 44 entities in shadows | 4 | |
 
-Доли в профиле spark (Render thread, 32 чанка), по разбору другой модели:
+Shares in the spark profile (Render thread, 32 chunks), as broken down by another model:
 
-| Компонент | Шейдеры: до → после | Без шейдеров: до → после |
+| Component | Shaders: before → after | No shaders: before → after |
 |---|---|---|
-| Проход теней Iris (`ShadowRenderer.renderShadows`) | 29.6% → 18.1% | — |
+| Iris shadow pass (`ShadowRenderer.renderShadows`) | 29.6% → 18.1% | — |
 | `ModelPart.Cuboid.renderCuboid` | 23.3% → 8.3% | ~1% → ~1% |
 | `BufferBuilder.fillExtendedData` (Iris) | 11.8% → 4.2% | — |
-| Светящийся слой моделей (`GeoRenderer.Glow`) | 8.3% → 2.9% | 1.2% → 1.7% |
-| Шипы и руны (`CrystalEffectRenderer`) | 6.3% → 1.5% | 2.1% → 0.65% |
-| Весь мод вместе с базовым слоем моделей | ~26% → ~12% | ~7% → ~5.5% |
+| Model glow layer (`GeoRenderer.Glow`) | 8.3% → 2.9% | 1.2% → 1.7% |
+| Spikes and runes (`CrystalEffectRenderer`) | 6.3% → 1.5% | 2.1% → 0.65% |
+| The whole mod, base model layer included | ~26% → ~12% | ~7% → ~5.5% |
 
-Проценты — это доли кадра. Когда кадр становится короче, доли остальных строк растут сами по себе,
-поэтому сравнивать их надо осторожно.
-
----
-
-## 2. Где на самом деле теряется время (главные факты)
-
-1. **С шейдерами каждая грань модели дорогая.** Без шейдеров Sodium рисует `ModelPart` по быстрому
-   пути. С Iris каждая грань каждого куба идёт через ванильный `renderCuboid`, а затем через
-   `iris$beforeNext`, `fillExtendedData` и `computeFaceNormal`, то есть через вычисления на CPU для
-   каждой грани. **Помогает только одно: меньше граней и меньше повторных проходов.** Группировка
-   отрисовки работу на каждую грань не уменьшает: Iris и так собирает всё в
-   `FullyBufferedMultiBufferSource`.
-2. **Iris рисует сущности второй раз — в карту теней.** Всё, что рисует мод, попадает туда, если явно
-   не исключено. Свет (свечение, руны, лучи, вспышки) тени отбрасывать не должен.
-3. **Светящийся слой — это повторная отрисовка всей модели.** Пока он рисовался целиком, он стоил
-   почти столько же, сколько сама модель.
-4. **Частицы дешёвые.** На CPU весь `ParticleManager` занимает 1.4–2% (вместе с частицами всех
-   остальных модов). Сокращать количество частиц ради FPS не нужно. Проблема только в крупных
-   полупрозрачных частицах прямо перед камерой: они закрывают обзор и нагружают видеокарту.
-5. **Без шейдеров мод почти не влияет.** Основную нагрузку дают дальность прорисовки (Sodium
-   `setupTerrain` до 15–27% на 32 чанках), Distant Horizons (3–4%) и ожидание VSync или лимита FPS.
-6. **Сетевой трафик и сервер.** Раньше каждая частица из паттерна (кольцо, конус, линия) уходила
-   отдельным пакетом, а боевые эффекты были серверными сущностями. Это и давало 27 мс на тик.
+Percentages are shares of a frame. When the frame gets shorter, the shares of everything else grow
+on their own, so compare them with care.
 
 ---
 
-## 3. Что сделано (архитектура, которой нужно придерживаться)
+## 2. Where the time really goes (key facts)
 
-### Сеть и сервер
-- **`VisualFx`** (main) — единственный способ показать визуальный эффект с сервера. Все команды за тик
-  собираются и уходят одним пакетом `FxBatch` каждому игроку в радиусе 128 блоков (FakePlayer
-  пропускается).
-  - Формы: `spike`, `rune`, `falling`, `burst`, `arc`, `sector`, `link`, `flash`.
-  - Узоры частиц: `cone`, `line`, `ring`, `converge`, `disc`, `puff`.
-  - `sendTo` — состояние для одного игрока (например, кристальный дождь).
-- **`ClientFx`** (client) принимает пакет и строит эффекты на клиенте. Формы становятся локальными
-  сущностями (отрицательные id, флаг `local`), узоры — частицами через `addParticle`. Такие частицы
-  учитывают настройку «Частицы» и отсечку в 32 блока.
-- **Фоновые частицы считает клиент:** ауры боссов, пилонов и ядра, следы осколков и стрел, ритуал
-  алтаря, кристальный дождь (только под открытым небом). Это переопределённый `tick()` с проверкой
-  `world.isClient`.
-- **Тряска камеры** — пакет `CameraShake` и `CameraMixin` (плавная синусоида), а не серверный
-  телепорт.
-- **Таймер анимации мобов** (`AmethystMob`) хранит время окончания (`ACTION_END`, по
-  `world.getTime()`). Синхронизация идёт один раз на позу, а не каждый тик.
-- **Мелкие серверные оптимизации:**
-  - кэш врагов Сердца на тик (`arenaFoes`);
-  - `ModBlocks.isCrystal` через Set;
-  - в проверке спавна сначала дешёвые проверки, поиск сущностей последним;
-  - статические карты очищаются на DISCONNECT и SERVER_STOPPED.
-
-### Клиентский рендер
-- **`ShaderCompat.shadowPass()`** — проверка «сейчас рисуется карта теней Iris» (через рефлексию,
-  без жёсткой зависимости от Iris).
-  - В тенях **не рисуются**: свечение всех моделей, руны, падающие кристаллы, шипы с `size < 1.4`,
-    лучи и сектора (`BeamEffectRenderer`), разломы, луч пилона, слэши, фантомные копья, свечение
-    осколков и брони.
-  - В тенях **остаются**: тела боссов и мобов, крупные шипы.
-- **`GeoDef`** строит модели без лишних граней:
-  - **внутренние грани** — закрытые другим кубом *той же части* модели. Части двигаются при
-    анимации, поэтому сравниваются только кубы внутри одной части. Это −6…−12% граней;
-  - **светящийся слой** (`toGlowModelData`, `GlowModels`) — только грани, у которых в `*_glow.png`
-    есть хоть один непрозрачный пиксель. Вместе с внутренними гранями это −22…−36% геометрии двух
-    слоёв;
-  - поза копируется с основной модели (`GlowModels.copyPose`), кэш сбрасывается при перезагрузке
-    ресурсов.
-- **Упрощённая модель тени** (`GeoDef.toShadowModelData`, правило `SHADOWLESS`). Сейчас она есть
-  только у Сердца: около 100 кубов вместо 345.
-  - Убраны: руны, кольца осколков, светящиеся узлы, щупальца на полу, кубы тоньше 1.5 px.
-  - Сегменты тела одной высоты склеены в один блок.
-  - Набор частей тот же, поэтому поза совпадает с основной моделью. В тени модель рисуется слоем
-    `entitySolid`, чтобы прозрачные пиксели не делали дыр.
-- **`CrystalEffectRenderer`** рисует эффекты гранями напрямую через `VertexConsumer`, без кубовых
-  моделей.
-  - **Кристалл:** шестигранник с остриём и два малых четырёхгранника — 28 граней тела и 12 граней
-    свечения вместо ~123. Тело с ванильной текстурой `amethyst_block`, нарисован в 1.5 раза
-    больше своего `size` (`CRYSTAL_SCALE`).
-  - **Руна:** 3 плоскости вместо 234 граней. Это заливка зоны (полупрозрачный цвет, виден на светлом
-    полу) и два вращающихся навстречу кольца аддитивного света.
-- **`MoteFactory`** — частицы мода (CRYSTAL_SPARK, WARD_MOTE, BLIGHT_SPORE, PRISM_FLARE). Копия
-  стержня Края, которая гаснет и сжимается ближе 2.5 блока к камере и исчезает ближе 0.6. Свирл
-  статус-эффектов (скорость 1,1,1) превращается в мягкий дрейф вверх.
-- **Отсечение по видимости** (`shouldRender` с `frustum.isVisible(box)`) у лучей, разломов,
-  эффектов и пилонов. Бокс считается по реальному размеру эффекта, а не по крошечной сущности.
-- **Без выделения памяти каждый кадр:**
-  - кэши `Identifier` и `RenderLayer` в `GeoRenderer` и `ArmorExtras`;
-  - заранее посчитанные таблицы сферы и формы разлома;
-  - кэш частей в `GeoModel` (`all`, `ordered`, `MOVES`);
-  - кэш постаментов алтаря.
+1. **With shaders, every model face is expensive.** Without shaders Sodium draws `ModelPart` on a
+   fast path. With Iris every face of every cube goes through vanilla `renderCuboid`, then
+   `iris$beforeNext`, `fillExtendedData` and `computeFaceNormal`: CPU work per face. **Only one
+   thing helps: fewer faces and fewer repeated passes.** Batching draws does not reduce the per-face
+   work: Iris already collects everything in `FullyBufferedMultiBufferSource`.
+2. **Iris draws entities a second time, into the shadow map.** Everything the mod draws ends up there
+   unless explicitly excluded. Light (glows, runes, beams, flashes) must not cast shadows.
+3. **The glow layer is a second draw of the whole model.** While it was drawn in full, it cost almost
+   as much as the model itself.
+4. **Particles are cheap.** On the CPU the whole `ParticleManager` takes 1.4–2% (together with every
+   other mod's particles). Cutting particle counts for FPS is not needed. The only problem is large
+   translucent particles right in front of the camera: they block the view and load the GPU.
+5. **Without shaders the mod barely matters.** The main load is render distance (Sodium
+   `setupTerrain` up to 15–27% at 32 chunks), Distant Horizons (3–4%) and waiting for VSync or the
+   FPS cap.
+6. **Network traffic and the server.** Every particle of a pattern (ring, cone, line) used to go out
+   as its own packet, and combat effects were server entities. That is what made 27 ms per tick.
 
 ---
 
-## 4. Чек-лист для новой фичи
+## 3. What was done (the architecture to stick to)
 
-**Визуальный эффект**
-- [ ] Эффект запускается с сервера через `VisualFx` (одна команда в общий пакет), а не через
-  `spawnParticles` в цикле и не через серверную сущность.
-- [ ] Узор из частиц (кольцо, конус, линия) отправляется одной командой, а клиент строит его сам.
-- [ ] Фоновые частицы считает клиент (`tick()` с проверкой `isClient`), сервер их не шлёт.
-- [ ] Свет не отбрасывает тень: в рендерере есть `if (ShaderCompat.shadowPass()) return;` (или
-  `shouldRender` возвращает false).
-- [ ] Отсечение по видимости: в `shouldRender` бокс соответствует реальному размеру эффекта.
-- [ ] Если эффектов на экране десятки одновременно, они рисуются гранями через `VertexConsumer`
-  (плоскость, призма), а не кубовой моделью. Ориентир: до ~30 граней на эффект.
-- [ ] Крупные частицы рядом с игроком идут через `MoteFactory` (затухание у камеры) или имеют свой
-  такой же механизм.
+### Network and server
+- **`VisualFx`** (main) is the only way to show a visual effect from the server. All commands of a
+  tick are collected and go out as one `FxBatch` packet to each player within 128 blocks
+  (FakePlayers are skipped).
+  - Shapes: `spike`, `rune`, `falling`, `burst`, `arc`, `sector`, `link`, `flash`.
+  - Particle patterns: `cone`, `line`, `ring`, `converge`, `disc`, `puff`.
+  - `sendTo` sends state to one player (for example, the crystal rain).
+- **`ClientFx`** (client) receives the packet and builds the effects on the client. Shapes become
+  local entities (negative ids, the `local` flag), patterns become particles through `addParticle`.
+  Those particles respect the "Particles" setting and the 32-block cutoff.
+- **Ambient particles are computed by the client:** boss, pylon and core auras, shard and arrow
+  trails, the altar ritual, the crystal rain (open sky only). This is an overridden `tick()` with a
+  `world.isClient` check.
+- **Camera shake** is the `CameraShake` packet plus `CameraMixin` (a smooth sine), not a server-side
+  teleport.
+- **The mob animation timer** (`AmethystMob`) stores the end time (`ACTION_END`, by
+  `world.getTime()`). It syncs once per pose, not every tick.
+- **Small server optimizations:**
+  - a per-tick cache of the Heart's foes (`arenaFoes`);
+  - `ModBlocks.isCrystal` through a Set;
+  - spawn checks do the cheap tests first, entity searches last;
+  - static maps are cleared on DISCONNECT and SERVER_STOPPED.
 
-**Новая модель моба или босса**
-- [ ] Модель грузится через `GeoDef` / `GeoRenderer`, чтобы автоматически получить отсечение
-  внутренних граней и облегчённый слой свечения.
-- [ ] В `*_glow.png` светятся только нужные места: прозрачные грани в слой свечения не попадают.
-- [ ] Если модель больше ~150 кубов или в ней много мелких и светящихся деталей, добавить правило в
-  `GeoDef.SHADOWLESS` (упрощённая модель тени).
-- [ ] В `setAngles` нет склейки строк и `new` в горячем пути. Части ищутся заранее; например, Move
-  читается из статического `MOVES`, а не через `values()`.
-
-**Серверная логика**
-- [ ] Нет поиска сущностей в радиусе каждый тик для каждого объекта: результат кэшируется на тик
-  (как `arenaFoes`).
-- [ ] Сначала дешёвые проверки (блок, случайность), потом дорогие (поиск сущностей).
-- [ ] Статические `Map`/`Set` с игроками очищаются на `DISCONNECT` и `SERVER_STOPPED`.
-- [ ] Ничего не шлётся каждый тик, если состояние не изменилось. Синхронизируется время окончания,
-  а не счётчик.
-
-**Ресурсы**
-- [ ] Новые текстуры и модели создаются генератором в `tools/`, а не кладутся руками: `gen_textures.py`
-  при каждом запуске стирает всю папку `textures/` (см. раздел 7).
+### Client rendering
+- **`ShaderCompat.shadowPass()`** tells whether the Iris shadow map is being drawn right now (through
+  reflection, no hard dependency on Iris).
+  - **Not drawn** in shadows: the glow of every model, runes, falling crystals, spikes with
+    `size < 1.4`, beams and sectors (`BeamEffectRenderer`), rifts, the pylon beam, slashes, phantom
+    spears, the glow of shards and armour.
+  - **Still drawn** in shadows: boss and mob bodies, large spikes.
+- **`GeoDef`** builds models without wasted faces:
+  - **inner faces**: faces covered by another cube *of the same model part*. Parts move during
+    animation, so only cubes within one part are compared. This removes 6–12% of faces;
+  - **the glow layer** (`toGlowModelData`, `GlowModels`) keeps only faces that have at least one
+    non-transparent pixel in `*_glow.png`. Together with inner faces this removes 22–36% of the
+    geometry of the two layers;
+  - the pose is copied from the main model (`GlowModels.copyPose`); the cache is cleared on resource
+    reload.
+- **A simplified shadow model** (`GeoDef.toShadowModelData`, the `SHADOWLESS` rule). Only the Heart
+  has one for now: about 100 cubes instead of 305.
+  - Removed: runes, shard rings, glowing nodes, cubes thinner than 1.5 px.
+  - Body segments of the same height are merged into one block.
+  - The set of parts is the same, so the pose matches the main model. In shadows the model is drawn
+    with the `entitySolid` layer, so transparent pixels make no holes.
+  - The Heart's floor tendrils were removed from the model entirely in 0.2.0 (hidden under the arena).
+- **`CrystalEffectRenderer`** draws effects as faces straight through `VertexConsumer`, without cube
+  models.
+  - **Crystal:** a six-sided prism with a point and two small four-sided ones: 28 body faces and 12
+    glow faces instead of ~123. The body wears the vanilla `amethyst_block` texture and is drawn 1.5×
+    bigger than its `size` (`CRYSTAL_SCALE`).
+  - **Rune:** 3 planes instead of 234 faces: a fill of the zone (translucent colour, visible on light
+    floors) and two rings of additive light turning in opposite directions.
+- **`MoteFactory`** handles the mod's particles (CRYSTAL_SPARK, WARD_MOTE, BLIGHT_SPORE,
+  PRISM_FLARE). It is a copy of the end rod particle that fades and shrinks closer than 2.5 blocks to
+  the camera and vanishes closer than 0.6. The status effect swirl (velocity 1,1,1) becomes a gentle
+  upward drift.
+- **Frustum culling** (`shouldRender` with `frustum.isVisible(box)`) for beams, rifts, effects and
+  pylons. The box is sized to the effect's real extent, not to the tiny entity.
+- **No allocations every frame:**
+  - `Identifier` and `RenderLayer` caches in `GeoRenderer` and `ArmorExtras`;
+  - precomputed tables for the sphere and the rift shape;
+  - a part cache in `GeoModel` (`all`, `ordered`, `MOVES`);
+  - a cache of the altar pedestals.
 
 ---
 
-## 5. Что проверили и отвергли (не тратить время повторно)
+## 4. Checklist for a new feature
 
-| Идея | Вывод |
+**Visual effect**
+- [ ] The effect is started from the server through `VisualFx` (one command in the shared packet),
+  not through `spawnParticles` in a loop and not through a server entity.
+- [ ] A particle pattern (ring, cone, line) is sent as one command, and the client builds it.
+- [ ] Ambient particles are computed by the client (`tick()` with an `isClient` check); the server
+  does not send them.
+- [ ] Light casts no shadow: the renderer has `if (ShaderCompat.shadowPass()) return;` (or
+  `shouldRender` returns false).
+- [ ] Frustum culling: the box in `shouldRender` matches the effect's real size.
+- [ ] If dozens of these effects can be on screen at once, they are drawn as faces through
+  `VertexConsumer` (a plane, a prism), not as a cube model. Guideline: up to ~30 faces per effect.
+- [ ] Layers of one effect never share a plane: offset them in depth (the rift flickered from this).
+- [ ] Large particles near the player go through `MoteFactory` (fade near the camera) or have the
+  same mechanism of their own.
+
+**New mob or boss model**
+- [ ] The model is loaded through `GeoDef` / `GeoRenderer`, so it gets inner-face culling and the
+  lighter glow layer automatically.
+- [ ] Only the intended places glow in `*_glow.png`: transparent faces stay out of the glow layer.
+- [ ] If the model is over ~150 cubes or has many small glowing details, add a rule to
+  `GeoDef.SHADOWLESS` (simplified shadow model).
+- [ ] No string concatenation or `new` in the hot path of `setAngles`. Parts are looked up ahead of
+  time; for example, Move is read from the static `MOVES`, not through `values()`.
+- [ ] No geometry that is never seen (buried under the floor, inside walls).
+
+**Server logic**
+- [ ] No radius entity search every tick for every object: the result is cached per tick (like
+  `arenaFoes`).
+- [ ] Cheap checks (block, random) first, expensive ones (entity search) last.
+- [ ] Static `Map`/`Set` holding players are cleared on `DISCONNECT` and `SERVER_STOPPED`.
+- [ ] Nothing is sent every tick if the state did not change. Sync the end time, not a counter.
+
+**Resources**
+- [ ] New textures and models come from a generator in `tools/`, not by hand: `gen_textures.py`
+  wipes the whole `textures/` folder on every run (see section 7).
+
+---
+
+## 5. Checked and rejected (don't spend time on these again)
+
+| Idea | Verdict |
 |---|---|
-| Резать количество частиц (биомы, дождь, атаки) | Частицы на CPU стоят 1.4–2%, выигрыша почти нет. Оставить красоту. |
-| EntityCulling «съедает 6.3 мс кадра» | Нет: проход у него асинхронный, на главном потоке ~0.06%. |
-| 3D-модели предметов в хотбаре дорогие | Нет: геометрия предметов ~0.8%, остальное — стандартный GUI. |
-| Отсекать в слое свечения целые кубы | Почти бесполезно (−4…−10%): почти у каждого куба есть хоть немного свечения. Отсекать надо грани. |
-| Автоматически выбрасывать мелкие кубы для тени | Опасно: тело Сердца собрано из мелких сегментов, будут дыры. Делаем правилом на модель (склейка сегментов, список частей без тени). |
-| Рисовать эффекты в `WorldRenderEvents.AFTER_ENTITIES` | Рискованно с Iris: может применить не ту шейдерную программу. Пока оставили сущности. |
-| Третий этап: менеджер эффектов вместо сотни клиентских сущностей | Отложен: эффекты теперь стоят ~1.5% кадра, видеокарта уже на 100%. Риск больше пользы. Вернуться, только если профиль снова покажет `CrystalEffectRenderer` больше 3–4%. |
-| Ускорить рефлексию в `ShaderCompat` | 0.1% — не стоит. |
-| Прозрачный купол Храма (`CLEAR_AMETHYST`, ~8400 блоков) | Не подтверждён профилем: spark не видит фрагментные шейдеры. Внутренние грани `TransparentBlock` и так скрыты. Проверять только при упоре в GPU (тест с временно непрозрачным куполом). |
-| Запись заражения напрямую в `WorldChunk` | Не делали: риск сломать освещение и синхронизацию чанков. `InfectionManager` уже с бюджетами времени. |
+| Cut particle counts (biomes, rain, attacks) | Particles cost 1.4–2% of CPU; almost no gain. Keep the looks. |
+| EntityCulling "eats 6.3 ms per frame" | No: its pass is asynchronous, ~0.06% on the main thread. |
+| 3D item models in the hotbar are expensive | No: item geometry is ~0.8%, the rest is the standard GUI. |
+| Cull whole cubes from the glow layer | Almost useless (−4…−10%): nearly every cube has a bit of glow. Cull faces instead. |
+| Automatically drop small cubes for the shadow | Risky: the Heart's body is built from small segments, holes would appear. Done as a per-model rule (merge segments, list of shadowless parts). |
+| Draw effects in `WorldRenderEvents.AFTER_ENTITIES` | Risky with Iris: it may apply the wrong shader program. Effects stay entities for now. |
+| Stage 3: an effect manager instead of a hundred client entities | Postponed: effects now cost ~1.5% of a frame and the GPU is already at 100%. More risk than benefit. Come back only if the profile shows `CrystalEffectRenderer` above 3–4% again. |
+| Speed up the reflection in `ShaderCompat` | 0.1%, not worth it. |
+| The Temple's clear dome (`CLEAR_AMETHYST`, ~8400 blocks) | Not confirmed by the profile: spark does not see fragment shaders. Inner faces of `TransparentBlock` are already hidden. Check only when GPU-bound (test with a temporarily opaque dome). |
+| Write infection straight into `WorldChunk` | Not done: risk of breaking lighting and chunk sync. `InfectionManager` already has time budgets. |
 
 ---
 
-## 6. Идеи на будущее (если понадобится)
+## 6. Ideas for the future (if needed)
 
-- **Детализация по расстоянию для эффектов**: дальше 24–48 блоков рисовать упрощённый кристалл.
-  Только после замера.
-- **Разлом (`RiftRenderer`)**: ~1000 вершин. Можно убрать дублирование обратных граней и снизить число
-  сегментов с 18 до 12, это примерно вдвое меньше. По профилю около 0.5–0.7%, приоритет средний.
-- **Упрощённые модели тени для других крупных мобов**, если они появятся.
-- **Загрузка чанков при постройке Храма и Башни** (`TempleBuilder` 36 чанков, `TowerBuilder` 64
-  чанка синхронно при старте). Можно распределить по тикам, если будут жаловаться на зависание при
-  первом заходе в мир.
-- **Слишком частые `GlowModels.get` в горячих местах** (склейка строки и поиск в HashMap) — хранить
-  результат в поле рендерера, если появится много эффектов со свечением.
+- **Distance-based detail for effects**: draw a simplified crystal beyond 24–48 blocks. Only after
+  measuring.
+- **The rift (`RiftRenderer`)**: ~1000 vertices. Dropping the duplicated back faces and going from 18
+  to 12 segments would roughly halve it. About 0.5–0.7% in the profile, medium priority.
+- **Simplified shadow models for other large mobs**, if any appear.
+- **Chunk loading when the Temple and Tower are built** (`TempleBuilder` 36 chunks, `TowerBuilder`
+  64 chunks synchronously at start). Could be spread over ticks if players complain about a freeze
+  on first entering the world.
+- **Frequent `GlowModels.get` calls in hot spots** (string concatenation and a HashMap lookup): keep
+  the result in a renderer field if many glowing effects appear.
 
 ---
 
-## 7. Подводные камни проекта
+## 7. Project pitfalls
 
-- **Генерируемые ресурсы.** Многие текстуры, модели, данные измерения и биомов создаются
-  `python tools/gen_all.py`, а `gen_textures.py` при каждом запуске делает `rmtree` всей папки
-  `textures/`. Текстуры эффектов создаёт `tools/gen_effects.py`, он запускается после
-  `gen_textures`. После генерации запускать `python tools/check_assets.py`. Если ресурсы пропали
-  из git или с диска, jar соберётся без текстур, а в Мир Аметиста нельзя будет попасть.
-- **Сборка Gradle в этой среде** падала с `Unable to establish loopback connection`. Помогает
-  `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Users\<user>\.gradle\uds` (короткий путь).
-- **Клиентские сущности:** мир сам увеличивает `age` до вызова `tick()`. Делать `age++` вручную
-  нельзя.
-- **Отражения сторон куба (`ModelPart.Cuboid`, проверено через javap):**
+- **Generated resources.** Many textures, models, dimension and biome data are produced by
+  `python tools/gen_all.py`, and `gen_textures.py` does an `rmtree` of the whole `textures/` folder
+  on every run. Effect textures come from `tools/gen_effects.py`, which runs after `gen_textures`.
+  Run `python tools/check_assets.py` after generating. If resources go missing from git or disk, the
+  jar builds without textures and the Amethyst world cannot be entered.
+  - Running `gen_all.py` in place once failed halfway (at `item3d.py`) and left resources
+    half-rewritten; `git checkout HEAD -- src/main/resources` restored them. To change a single mob,
+    run `python mobs.py <name>` from `tools/` instead (`mobs.py heart` also writes the phase
+    variants).
+- **Gradle in this environment** failed with `Unable to establish loopback connection`. Setting
+  `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\Users\<user>\.gradle\uds` (a short path) helps.
+- **Client entities:** the world increments `age` before calling `tick()`. Never do `age++` by hand.
+- **Cube face mapping (`ModelPart.Cuboid`, checked with javap):**
   - DOWN = min Y, UP = max Y, WEST = min X, EAST = max X, NORTH = min Z, SOUTH = max Z;
-  - UV при u, v и размерах w, h, d: DOWN `(u+d, v)–(u+d+w, v+d)`, UP `(u+d+w, v)–(u+d+2w, v+d)`,
+  - UV for u, v and sizes w, h, d: DOWN `(u+d, v)–(u+d+w, v+d)`, UP `(u+d+w, v)–(u+d+2w, v+d)`,
     WEST `(u, v+d)–(u+d, v+d+h)`, NORTH `(u+d, v+d)–(u+d+w, v+d+h)`,
     EAST `(u+d+w, v+d)–(u+2d+w, v+d+h)`, SOUTH `(u+2d+w, v+d)–(u+2d+2w, v+d+h)`.
-- **Текстуры свечения** рисуются слоем `eyes` (аддитивно): чёрный ничего не добавляет. На светлом полу
-  аддитивный свет почти не виден, поэтому зоны опасности нужна полупрозрачная заливка
+- **Glow textures** are drawn with the `eyes` layer (additive): black adds nothing. Additive light is
+  almost invisible on a light floor, so danger zones need a translucent fill
   (`entityTranslucentEmissive`).
-- **Self-test боты — это FakePlayer**, их нужно пропускать при отправке пакетов.
+- **Self-test bots are FakePlayers**; skip them when sending packets.
 
 ---
 
-## 8. Как замерять
+## 8. How to measure
 
-1. **Место:** Храм, бой с Сердцем, **5-я фаза** (худший случай).
-2. **Настройки для сравнения:** FPS без ограничения, **VSync выключен**, одна и та же дальность.
-   Иначе профиль покажет ожидание лимита (`glfwWaitEventsTimeout`) или развёртки (`glfwSwapBuffers`),
-   а не реальную нагрузку.
-3. **Профиль:** `/sparkc profiler start --timeout 120`, затем ссылка. Сравнивать доли:
-   - проход теней Iris (`ShadowRenderer.renderShadows`);
-   - отрисовка граней (`ModelPart.Cuboid.renderCuboid`, `fillExtendedData`);
-   - классы `com.amethystmod`;
-   - базовый слой моделей (`SinglePartEntityModel.render`).
-4. **F3:** FPS и p50/p98/p99.5, `GPU:` %, `E:` (сущности в кадре), `[Iris] Shadow info: E:`, время
-   тика сервера.
-   - Если GPU ~100% — дальше упор в видеокарту: дальность теней в шейдерпаке, сам пак, дальность
-     прорисовки.
-   - Если GPU низкий, а FPS ниже частоты монитора — упор в процессор, смотреть профиль.
-5. **Меняй одну вещь за раз.** Иначе вклад не разделить (так было с «этапом 1 + 16 чанков»).
+1. **Where:** the Temple, the Heart fight, **5th phase** (the worst case).
+2. **Settings for comparison:** uncapped FPS, **VSync off**, the same render distance. Otherwise the
+   profile shows waiting for the cap (`glfwWaitEventsTimeout`) or for the swap (`glfwSwapBuffers`)
+   instead of the real load.
+3. **Profile:** `/sparkc profiler start --timeout 120`, then the link. Compare the shares of:
+   - the Iris shadow pass (`ShadowRenderer.renderShadows`);
+   - face drawing (`ModelPart.Cuboid.renderCuboid`, `fillExtendedData`);
+   - `com.amethystmod` classes;
+   - the base model layer (`SinglePartEntityModel.render`).
+4. **F3:** FPS and p50/p98/p99.5, `GPU:` %, `E:` (entities in frame), `[Iris] Shadow info: E:`,
+   server tick time.
+   - If the GPU is at ~100%, the limit is the graphics card: shadow distance in the shader pack, the
+     pack itself, render distance.
+   - If the GPU is low and FPS is below the monitor's refresh rate, the limit is the CPU: look at the
+     profile.
+5. **Change one thing at a time.** Otherwise the contributions can't be told apart (as happened with
+   "stage 1 + 16 chunks").
 
-**Рекомендации игрокам:**
-- без Distant Horizons — 12–16 чанков; с ним обычная дальность 8–12;
-- с шейдерами — дальность теней 8–12 чанков.
+**Recommendations for players:**
+- without Distant Horizons, 12–16 chunks; with it, a normal distance of 8–12;
+- with shaders, a shadow distance of 8–12 chunks.
 
-На слабых видеокартах 60 FPS с шейдерами упирается в шейдерпак, а не в мод.
+On weak graphics cards, 60 FPS with shaders is limited by the shader pack, not by the mod.
