@@ -13,6 +13,8 @@ This update is all about making boss fights smooth. The Amethyst Heart fight now
 - **Server tick in the Heart fight cut from ~27 ms to ~7 ms.**
 - **New summoning circles and crystals**: clearer, prettier and readable on any floor.
 
+*Measured on a laptop with an i7-14650HX and RTX 4070 Laptop, with Sodium, Iris and about a dozen other mods. Your numbers will differ, but the gain should be similar.*
+
 ### Performance
 - Full Iris/shader support: the shadow pass uses a simplified Heart model and skips glows, beams, runes and small effects.
 - Boss and mob models draw far fewer faces: hidden and fully dark glow faces are no longer rendered.

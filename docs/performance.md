@@ -10,7 +10,8 @@ several AI models and a check of their conclusions. New features are checked aga
 
 The worst case in the whole mod is **the Heart's 5th phase** (CATACLYSM, DOUBLE_SPIRAL, RAIN_GROW,
 LASER_STORM, up to ~150 runes and spikes at once). Test machine: i7-14650HX, RTX 4070 Laptop,
-Sodium + Iris, 96 mods.
+Sodium + Iris and about a dozen other mods (14 jars in the profile; spark reports "96 mods" because
+it counts every bundled module, Fabric API's included).
 
 | Mode (32 chunks, 5th phase) | Before | After | Note |
 |---|---|---|---|
