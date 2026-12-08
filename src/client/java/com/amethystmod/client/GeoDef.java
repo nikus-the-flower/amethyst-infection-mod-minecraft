@@ -113,7 +113,7 @@ public final class GeoDef {
 	 * A model listed here gets a shadow model ({@link #toShadowModelData()}).
 	 */
 	private static final Map<String, java.util.regex.Pattern> SHADOWLESS = Map.of(
-			"amethyst_heart", java.util.regex.Pattern.compile("^(rune_|ring_shard_|ring2_shard_|node_\\d|weak2_\\d|weak3_\\d|tendril_).*"));
+			"amethyst_heart", java.util.regex.Pattern.compile("^(rune_|ring_shard_|ring2_shard_|node_\\d|weak2_\\d|weak3_\\d).*"));
 	/** Cubes thinner than this (in pixels) are seams and lines of light: no shadow. */
 	private static final float SHADOW_MIN = 1.5f;
 

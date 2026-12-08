@@ -166,6 +166,11 @@ public class HeartEntity extends BossMob {
 		updateBarName();
 	}
 
+	@Override
+	protected boolean barReady() {
+		return intro > 0 || introDone;
+	}
+
 	/** "The Amethyst Heart: stage N/5" */
 	private void updateBarName() {
 		bar.setName(Text.translatable("bar.amethystmod.heart.stage", getDisplayName(), getStage() + 1));
@@ -622,8 +627,11 @@ public class HeartEntity extends BossMob {
 			Fx.sound(world, this, SoundEvents.BLOCK_GLASS_BREAK, 5.0f, 0.5f);
 		}
 		play(AN_RAGE, 70);
-		Cutscenes.play(players, this, 60, Text.translatable("title.amethystmod.heart.phase" + stage),
-				Text.translatable("message.amethystmod.heart.phase" + stage));
+		// the hint is too long for a subtitle (drawn twice as big, it runs off the screen): it goes
+		// above the hotbar and into the chat instead
+		Cutscenes.play(players, this, 60, Text.translatable("title.amethystmod.heart.phase" + stage), null);
+		actionBar(players, "message.amethystmod.heart.phase" + stage);
+		broadcast(world, "message.amethystmod.heart.phase" + stage);
 		Fx.sound(world, this, SoundEvents.ENTITY_WARDEN_ROAR, 5.0f, 0.5f);
 		if (stage == 1) {
 			Fx.particles(world, ModParticles.WARD_MOTE, core(), 80, 4.0, 0.4);

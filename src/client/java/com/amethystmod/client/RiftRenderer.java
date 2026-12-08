@@ -25,6 +25,8 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
 	private static final float HEIGHT = 4.6f;
 	private static final float WIDTH = 0.95f;
 	private static final int SLICES = 18;
+	/** Depth between the layers of the tear: wide enough that they never fight for the same pixels. */
+	private static final float LAYER = 0.04f;
 
 	public RiftRenderer(EntityRendererFactory.Context ctx) {
 		super(ctx);
@@ -65,20 +67,24 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
 		float tall = Math.min(1.0f, 0.3f + open * 1.4f);
 		matrices.push();
 		// always turned toward the viewer
-		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-dispatcher.camera.getYaw()));
+		float turn = -dispatcher.camera.getYaw() * MathHelper.RADIANS_PER_DEGREE;
+		matrices.multiply(RotationAxis.POSITIVE_Y.rotation(turn));
+		// which way local +z points: toward the camera or away from it. The layers are stacked at
+		// clearly different depths toward the viewer, so they never share a plane (that flickered)
+		double toCamX = dispatcher.camera.getPos().x - MathHelper.lerp(tickDelta, entity.prevX, entity.getX());
+		double toCamZ = dispatcher.camera.getPos().z - MathHelper.lerp(tickDelta, entity.prevZ, entity.getZ());
+		float near = (MathHelper.sin(turn) * toCamX + MathHelper.cos(turn) * toCamZ) >= 0 ? LAYER : -LAYER;
 		MatrixStack.Entry e = matrices.peek();
 		VertexConsumer solid = buffers.getBuffer(RenderLayer.getBeaconBeam(TEXTURE, false));
 		VertexConsumer soft = buffers.getBuffer(RenderLayer.getBeaconBeam(TEXTURE, true));
 		float baseY = HEIGHT * (1 - tall) / 2;
 		float h = HEIGHT * tall;
 		float scroll = -time * 0.05f;
-		// soft violet glow, the bright edge, then the dark void inside
-		tear(e, soft, baseY, h, spread * 2.0f, 0.0f, time, 0x66B040FF, scroll, 1);
-		tear(e, soft, baseY, h, spread * 1.35f, 0.0f, time, 0xAAE070FF, scroll * 1.5f, 2);
+		// soft violet glow at the back, the bright edge, then the dark void in front
+		tear(e, soft, baseY, h, spread * 2.0f, -2 * near, time, 0x66B040FF, scroll, 1);
+		tear(e, soft, baseY, h, spread * 1.35f, -near, time, 0xAAE070FF, scroll * 1.5f, 2);
 		tear(e, solid, baseY, h, spread, 0.0f, time, 0xFFFFE6FF, scroll * 2, 3);
-		// the void sits just in front of the bright tear on both sides
-		tear(e, solid, baseY + h * 0.06f, h * 0.88f, spread * 0.55f, 0.015f, time, 0xFF1A0630, scroll * 0.5f, 3);
-		tear(e, solid, baseY + h * 0.06f, h * 0.88f, spread * 0.55f, -0.015f, time, 0xFF1A0630, scroll * 0.5f, 3);
+		tear(e, solid, baseY + h * 0.06f, h * 0.88f, spread * 0.55f, near, time, 0xFF1A0630, scroll * 0.5f, 3);
 		matrices.pop();
 
 		// crystal shards circling the rift

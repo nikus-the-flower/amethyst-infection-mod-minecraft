@@ -386,7 +386,8 @@ def phantom_spear():
 
 def heart():
     """The Amethyst Heart, drawn at 4x scale in game (1 px here = 1/4 block). Feet are 1 block above the
-    arena floor (floor = y -4 here). ~11 blocks wide, roots into the floor, tendrils across the arena,
+    arena floor (floor = y -4 here). ~11 blocks wide, roots into the floor (no tendrils across the floor:
+    they lay hidden under the arena blocks),
     four glowing weak-point nodes at the roots (matching the HeartNodeEntity offsets: 4.6 blocks out,
     0.9 up) and a ring of orbiting shards."""
     import math
@@ -454,13 +455,6 @@ def heart():
         m.cube(n_, (-0.5, -12, -2.4), (0.5, 0, -2), "glow")
         m.part(n_ + "_b", n_, (0, -12, 0))
         m.cube(n_ + "_b", (-1.5, -9, -1.5), (1.5, 0, 1.5), "dark")
-    # tendrils across the arena floor
-    for i in range(8):
-        n_ = f"tendril_{i}"
-        m.part(n_, None, (0, -3, 0), (0, i * 45 + 22.5, 0))
-        m.cube(n_, (16, -1, -1.5), (76, 1, 1.5), "dark")
-        for k in range(4):
-            m.cube(n_, (24 + k * 14, 1, -0.5), (27 + k * 14, 1.6, 0.5), "glow")
     # weak-point nodes (static, they do not pulse with the core)
     for i, (x, z) in enumerate(((18.4, 0), (-18.4, 0), (0, 18.4), (0, -18.4))):
         # a crystal shell seals each node; it lifts away when the Heart opens

@@ -73,6 +73,7 @@ public class AmitarielEntity extends BossMob {
 
 	public AmitarielEntity(EntityType<? extends HostileEntity> type, World world) {
 		super(type, world);
+		nameBar();
 	}
 
 	public static DefaultAttributeContainer.Builder attributes() {
@@ -92,6 +93,24 @@ public class AmitarielEntity extends BossMob {
 	}
 
 	/** 1 before the transformation, 2 after (the model switches texture). */
+	@Override
+	protected boolean barReady() {
+		return state != State.DORMANT;
+	}
+
+	/** The bar shows only his name, without the title. */
+	private void nameBar() {
+		if (!hasCustomName()) {
+			bar.setName(Text.translatable("title.amethystmod.amitariel"));
+		}
+	}
+
+	@Override
+	public void setCustomName(Text name) {
+		super.setCustomName(name);
+		nameBar();
+	}
+
 	public int getPhase() {
 		return dataTracker.get(PHASE);
 	}

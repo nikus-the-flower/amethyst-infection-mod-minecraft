@@ -38,9 +38,39 @@ public abstract class BossMob extends AmethystMob {
 	protected void mobTick() {
 		super.mobTick();
 		bar.setPercent(getHealth() / getMaxHealth());
+		if (age % 10 == 0) {
+			updateBarViewers();
+		}
 		if (age % 40 == 0) {
 			int count = Math.max(1, fighters(64).size());
 			lastPlayerCount = count;
+		}
+	}
+
+	/** Players farther than this from the boss do not see its bar. */
+	protected static final double BAR_RANGE = 50.0;
+
+	/** Whether the fight has begun (its opening scene started), so the bar may show at all. */
+	protected boolean barReady() {
+		return true;
+	}
+
+	/** The bar shows only to players close to the fight, and only once it has begun. */
+	private void updateBarViewers() {
+		if (!(getWorld() instanceof ServerWorld)) {
+			return;
+		}
+		boolean ready = barReady() && isAlive();
+		for (ServerPlayerEntity p : java.util.List.copyOf(bar.getPlayers())) {
+			if (!ready || p.getWorld() != getWorld() || p.squaredDistanceTo(this) > BAR_RANGE * BAR_RANGE) {
+				bar.removePlayer(p);
+			}
+		}
+		if (ready) {
+			for (ServerPlayerEntity p : ((ServerWorld) getWorld()).getPlayers(
+					pl -> pl.networkHandler != null && pl.squaredDistanceTo(this) <= BAR_RANGE * BAR_RANGE)) {
+				bar.addPlayer(p);
+			}
 		}
 	}
 
@@ -63,7 +93,6 @@ public abstract class BossMob extends AmethystMob {
 	@Override
 	public void onStartedTrackingBy(ServerPlayerEntity player) {
 		super.onStartedTrackingBy(player);
-		bar.addPlayer(player);
 	}
 
 	@Override
