@@ -1,7 +1,7 @@
 """Textures of the light effects drawn by code (not by cube models): rune circles and faceted crystals.
 
 Run after gen_textures.py (it wipes textures/). Writes textures/effect/:
-  rune.png         256x128: left half the outer rune ring, right half the inner star (both glow, additive)
+  rune.png         256x128: left half the outer rune ring, right half the inner geode pattern (both glow, additive)
   rune_fill.png    128x128: the zone under the runes, blended (not premultiplied)
   crystal_glow.png 32x64:   the glowing edges, vein and tip of a faceted crystal (rows 0-15 the tip);
                             its body wears the vanilla amethyst block
