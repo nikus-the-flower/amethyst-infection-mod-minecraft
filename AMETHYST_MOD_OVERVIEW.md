@@ -1,7 +1,7 @@
 # Amethyst Infection: mod overview
 
 A mod for **Minecraft 1.21.1 on Fabric** (Java 21). Languages: English (base), Russian, Ukrainian.
-Mod version: 0.1.0. Author: nikus. The lore (the story of the world) is not written yet: the story page texts are placeholders.
+Mod version: 0.2.0. Author: nikus. The lore (the story of the world) is not written yet: the story page texts are placeholders.
 
 This document describes what the mod already has. Exact numbers were taken from the code at the time of writing and may change with balancing.
 
@@ -221,6 +221,6 @@ A guide book with sections: World, Creatures, Bosses, Weapons, Armor, Artifacts.
 ## 16. Technical notes
 
 - Asset generation: scripts `tools/gen_*.py`, `item3d.py`, `mobs.py` (cube models of creatures), `lang_uk.py`. Generated resources are not edited by hand. Run: `python tools/gen_all.py`, check with `python tools/check_assets.py`.
-- Build: `./gradlew build`, output `build/libs/amethystmod-0.1.0.jar`.
+- Build: `./gradlew build`, output `build/libs/amethystmod-0.2.0.jar`.
 - Self-test: `./gradlew runSelftest`, a server run covering the tower, the temple, the Heart fight, the Amitariel fight, the infection, story sites, the altar and Ricardo. Results and screenshots go to `run/selftest/`.
 - Not done yet: the lore texts (placeholder pages), compatibility with Epic Fight (needs NeoForge) and Relics, more weapon variety.
