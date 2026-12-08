@@ -7,7 +7,6 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.minecraft.block.Block;
 import net.minecraft.client.item.ModelPredicateProviderRegistry;
-import net.minecraft.client.particle.EndRodParticle;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.item.ArmorItem;
@@ -17,12 +16,26 @@ import net.minecraft.util.Formatting;
 public class AmethystModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// glow models are built from the glow textures: rebuild them when resources (or a resource pack) reload
+		net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES)
+				.registerReloadListener(new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener() {
+					@Override
+					public net.minecraft.util.Identifier getFabricId() {
+						return net.minecraft.util.Identifier.of(AmethystMod.MOD_ID, "glow_models");
+					}
+
+					@Override
+					public void reload(net.minecraft.resource.ResourceManager manager) {
+						com.amethystmod.client.GlowModels.clear();
+					}
+				});
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(), ModBlocks.CRYSTALS.toArray(new Block[0]));
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.INFECTED_LEAVES, RenderLayer.getCutoutMipped());
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),
 				ModBlocks.CLEAR_AMETHYST, ModBlocks.CLEAR_AMETHYST_PANE, ModBlocks.AMETHYST_PORTAL);
 
 		com.amethystmod.client.ModEntityRenderers.register();
+		com.amethystmod.client.ClientFx.register();
 		com.amethystmod.client.PurityHud.register();
 		com.amethystmod.item.LoreItem.opener = com.amethystmod.client.LoreScreen::open;
 		net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(com.amethystmod.block.ModBlockEntities.ALTAR_PEDESTAL,
@@ -58,10 +71,10 @@ public class AmethystModClient implements ClientModInitializer {
 				(stack, world, entity, seed) -> entity != null && entity.isUsingItem() && entity.getActiveItem() == stack ? 1.0f : 0.0f);
 
 		ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
-		particles.register(ModParticles.CRYSTAL_SPARK, EndRodParticle.Factory::new);
-		particles.register(ModParticles.WARD_MOTE, EndRodParticle.Factory::new);
-		particles.register(ModParticles.BLIGHT_SPORE, EndRodParticle.Factory::new);
-		particles.register(ModParticles.PRISM_FLARE, EndRodParticle.Factory::new);
+		particles.register(ModParticles.CRYSTAL_SPARK, com.amethystmod.client.MoteFactory::new);
+		particles.register(ModParticles.WARD_MOTE, com.amethystmod.client.MoteFactory::new);
+		particles.register(ModParticles.BLIGHT_SPORE, com.amethystmod.client.MoteFactory::new);
+		particles.register(ModParticles.PRISM_FLARE, com.amethystmod.client.MoteFactory::new);
 		particles.register(ModParticles.CRYSTAL_RAIN, net.minecraft.client.particle.SnowflakeParticle.Factory::new);
 
 		ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {

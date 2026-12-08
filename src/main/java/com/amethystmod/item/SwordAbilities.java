@@ -2,6 +2,8 @@ package com.amethystmod.item;
 
 import com.amethystmod.InfectionSpread;
 import com.amethystmod.ModParticles;
+import com.amethystmod.VisualFx;
+import com.amethystmod.entity.BeamEffectEntity;
 import com.amethystmod.effect.ModEffects;
 import com.amethystmod.entity.CrystalKin;
 import net.minecraft.entity.EntityType;
@@ -40,11 +42,10 @@ public class SwordAbilities {
 	public static boolean flameWave(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
 		Vec3d dir = player.getRotationVec(1.0f);
 		Vec3d origin = player.getEyePos().add(dir.multiply(0.6));
-		for (int i = 0; i < 90; i++) {
-			Vec3d spread = dir.add((player.getRandom().nextDouble() - 0.5) * 0.9, (player.getRandom().nextDouble() - 0.5) * 0.5,
-					(player.getRandom().nextDouble() - 0.5) * 0.9);
-			Fx.shoot(world, i % 5 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, origin, spread, 0.4 + player.getRandom().nextDouble() * 0.5);
-		}
+		// one small packet each: the client throws the flames itself
+		VisualFx.cone(world, ParticleTypes.FLAME, origin, dir, 72, 0.8, 0.4, 0.9);
+		VisualFx.cone(world, ParticleTypes.LAVA, origin, dir, 14, 0.8, 0.4, 0.9);
+		VisualFx.burst(world, player.getPos().add(dir.multiply(1.5)).add(0, 0.2, 0), 0.6f, 0.55f, 0.5f, 8, BeamEffectEntity.FLAME);
 		for (LivingEntity e : Fx.cone(world, player, 7.0, 0.55)) {
 			e.damage(world.getDamageSources().playerAttack(player), 9.0f);
 			e.setOnFireFor(8);
@@ -65,14 +66,10 @@ public class SwordAbilities {
 	/** A ring of killing cold around the wielder. */
 	public static boolean frostNova(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
 		Vec3d center = player.getPos();
-		for (double ring = 1; ring <= 6; ring += 1) {
-			int points = (int) (ring * 8);
-			for (int i = 0; i < points; i++) {
-				double a = Math.PI * 2 * i / points;
-				world.spawnParticles(ParticleTypes.SNOWFLAKE, center.x + Math.cos(a) * ring, center.y + 0.3,
-						center.z + Math.sin(a) * ring, 1, 0.0, 0.3, 0.0, 0.02);
-			}
-		}
+		// a wall of frost rushing out to the edge of the nova, with snow blown outward behind it
+		VisualFx.burst(world, center.add(0, 0.1, 0), 0.5f, 0.55f, 0.9f, 11, BeamEffectEntity.FROST);
+		VisualFx.ring(world, ParticleTypes.SNOWFLAKE, center.add(0, 0.3, 0), 0.8, 40, 0.5, 0.05);
+		Fx.particles(world, ParticleTypes.SNOWFLAKE, center.add(0, 0.5, 0), 35, 3.0, 0.05);
 		for (LivingEntity e : Fx.around(world, center, 6, Fx.hostileTo(player))) {
 			e.damage(world.getDamageSources().freeze(), 7.0f);
 			e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 20 * 6, 3));
@@ -123,11 +120,8 @@ public class SwordAbilities {
 		for (int i = 0; i < 6 && current != null; i++) {
 			chain.add(current);
 			Vec3d to = current.getPos().add(0, current.getHeight() / 2, 0);
-			Vec3d d = to.subtract(from);
-			for (double t = 0; t < d.length(); t += 0.5) {
-				Vec3d p = from.add(d.normalize().multiply(t));
-				world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
-			}
+			// a crackling bolt of light from one victim to the next
+			VisualFx.arc(world, from, to, 6, BeamEffectEntity.STORM);
 			strike(world, current, player, 9.0f);
 			from = to;
 			LivingEntity previous = current;
@@ -160,10 +154,7 @@ public class SwordAbilities {
 			for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, path, Fx.hostileTo(player))) {
 				e.damage(world.getDamageSources().playerAttack(player), 11.0f);
 			}
-			for (double t = 0; t < dist; t += 0.5) {
-				Vec3d p = from.add(look.multiply(t)).add(0, 1, 0);
-				world.spawnParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 4, 0.2, 0.3, 0.2, 0.05);
-			}
+			VisualFx.line(world, ParticleTypes.REVERSE_PORTAL, from.add(0, 1, 0), from.add(offset).add(0, 1, 0), 0.5, 3, 0.2, 0.05);
 			player.requestTeleport(from.x + offset.x, from.y + offset.y, from.z + offset.z);
 			player.fallDistance = 0;
 			Fx.sound(world, player, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.0f, 0.6f);
@@ -193,14 +184,10 @@ public class SwordAbilities {
 		}
 		player.removeStatusEffect(ModEffects.BLIGHT);
 		player.heal(4.0f);
-		for (double ring = 1; ring <= 8; ring += 1.5) {
-			int points = (int) (ring * 7);
-			for (int i = 0; i < points; i++) {
-				double a = Math.PI * 2 * i / points;
-				world.spawnParticles(ModParticles.WARD_MOTE, center.x + Math.cos(a) * ring, center.y + 0.3,
-						center.z + Math.sin(a) * ring, 1, 0.0, 0.2, 0.0, 0.05);
-			}
-		}
+		// a cleansing wave of white light over the ground it purges, and a flash where you stand
+		VisualFx.burst(world, center.add(0, 0.1, 0), 0.5f, 0.65f, 1.0f, 12, BeamEffectEntity.PURE);
+		VisualFx.flash(world, center.add(0, 1, 0), 2.5f, 8, BeamEffectEntity.PURE);
+		Fx.particles(world, ModParticles.WARD_MOTE, center.add(0, 0.5, 0), 25, 3.5, 0.05);
 		Fx.sound(world, player, SoundEvents.BLOCK_BEACON_ACTIVATE, 1.5f, 1.6f);
 		Fx.sound(world, player, SoundEvents.ENTITY_PLAYER_LEVELUP, 1.0f, 1.3f);
 		return true;

@@ -1,10 +1,11 @@
 package com.amethystmod.entity;
 
+import com.amethystmod.ModNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.network.packet.s2c.play.PositionFlag;
 import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
@@ -16,7 +17,6 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -24,19 +24,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Short staged scenes played by the server, without any client code: the players are held in place,
- * their view turns smoothly toward the boss, a big title appears and the camera shakes on impacts.
- * Also camera shake on its own, for heavy blows.
+ * Short staged scenes played by the server: the players are held in place, their view turns smoothly
+ * toward the boss and a big title appears. Also camera shake for heavy blows (drawn by the client).
  */
 public final class Cutscenes {
 	private static final class State {
 		Vec3d anchor;
 		Entity focus;
 		int ticks;
-		float shake;
-		int shakeTicks;
-		float offsetYaw;
-		float offsetPitch;
 	}
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
@@ -72,12 +67,16 @@ public final class Cutscenes {
 		}
 	}
 
-	/** Shakes the view of every player within {@code radius} of {@code center}. */
+	/**
+	 * Shakes the view of every player within {@code radius} of {@code center}. The client trembles the
+	 * camera itself, smoothly at any frame rate; the aim of the player does not move.
+	 */
 	public static void shake(ServerWorld world, Vec3d center, double radius, float strength, int ticks) {
 		for (ServerPlayerEntity player : world.getPlayers(p -> p.squaredDistanceTo(center) <= radius * radius)) {
-			State s = state(player);
-			s.shake = Math.max(s.shake, strength);
-			s.shakeTicks = Math.max(s.shakeTicks, ticks);
+			if (!(player instanceof net.fabricmc.fabric.api.entity.FakePlayer)
+					&& ServerPlayNetworking.canSend(player, ModNetworking.CameraShake.ID)) {
+				ServerPlayNetworking.send(player, new ModNetworking.CameraShake(strength, ticks));
+			}
 		}
 	}
 
@@ -87,40 +86,19 @@ public final class Cutscenes {
 			Map.Entry<UUID, State> entry = it.next();
 			State s = entry.getValue();
 			ServerPlayerEntity player = server.getPlayerManager().getPlayer(entry.getKey());
-			if (player == null || !player.isAlive() || (s.ticks <= 0 && s.shakeTicks <= 0)) {
+			if (player == null || !player.isAlive() || s.ticks <= 0 || s.focus == null || !s.focus.isAlive()) {
 				it.remove();
 				continue;
 			}
-			// undo last tick's shake before applying a new one, so the view never drifts
-			float jitterYaw = 0;
-			float jitterPitch = 0;
-			if (s.shakeTicks > 0) {
-				s.shakeTicks--;
-				float amount = s.shake * Math.min(1.0f, s.shakeTicks / 6.0f);
-				jitterYaw = (player.getRandom().nextFloat() - 0.5f) * 2 * amount;
-				jitterPitch = (player.getRandom().nextFloat() - 0.5f) * 2 * amount;
-			}
-			float dyaw = jitterYaw - s.offsetYaw;
-			float dpitch = jitterPitch - s.offsetPitch;
-			s.offsetYaw = jitterYaw;
-			s.offsetPitch = jitterPitch;
-
-			if (s.ticks > 0 && s.focus != null && s.focus.isAlive()) {
-				s.ticks--;
-				Vec3d eye = player.getEyePos();
-				Vec3d look = s.focus.getPos().add(0, s.focus.getHeight() * 0.6, 0).subtract(eye);
-				float wantYaw = (float) (MathHelper.atan2(look.z, look.x) * 57.2957795) - 90.0f;
-				float wantPitch = (float) -(MathHelper.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)) * 57.2957795);
-				float yaw = player.getYaw() + MathHelper.wrapDegrees(wantYaw - player.getYaw()) * 0.18f + dyaw;
-				float pitch = player.getPitch() + (wantPitch - player.getPitch()) * 0.18f + dpitch;
-				player.networkHandler.requestTeleport(s.anchor.x, s.anchor.y, s.anchor.z, yaw, pitch);
-				player.setVelocity(Vec3d.ZERO);
-			} else if (dyaw != 0 || dpitch != 0) {
-				s.ticks = 0;
-				// requestTeleport takes absolute values even with relative flags (flags only shape the packet)
-				player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(),
-						player.getYaw() + dyaw, player.getPitch() + dpitch, EnumSet.allOf(PositionFlag.class));
-			}
+			s.ticks--;
+			Vec3d eye = player.getEyePos();
+			Vec3d look = s.focus.getPos().add(0, s.focus.getHeight() * 0.6, 0).subtract(eye);
+			float wantYaw = (float) (MathHelper.atan2(look.z, look.x) * 57.2957795) - 90.0f;
+			float wantPitch = (float) -(MathHelper.atan2(look.y, Math.sqrt(look.x * look.x + look.z * look.z)) * 57.2957795);
+			float yaw = player.getYaw() + MathHelper.wrapDegrees(wantYaw - player.getYaw()) * 0.18f;
+			float pitch = player.getPitch() + (wantPitch - player.getPitch()) * 0.18f;
+			player.networkHandler.requestTeleport(s.anchor.x, s.anchor.y, s.anchor.z, yaw, pitch);
+			player.setVelocity(Vec3d.ZERO);
 		}
 	}
 }

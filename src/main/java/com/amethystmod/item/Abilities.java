@@ -1,6 +1,8 @@
 package com.amethystmod.item;
 
 import com.amethystmod.ModParticles;
+import com.amethystmod.VisualFx;
+import com.amethystmod.entity.BeamEffectEntity;
 import com.amethystmod.ArtifactEvents;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
@@ -90,7 +92,8 @@ public class Abilities {
 			Fx.particles(world, ParticleTypes.SNOWFLAKE, e.getPos().add(0, e.getHeight() / 2, 0), 25, 0.4, 0.02);
 			any = true;
 		}
-		Fx.particles(world, ModParticles.CRYSTAL_SPARK, player.getPos().add(0, 1, 0), 60, 3.0, 0.02);
+		Fx.particles(world, ModParticles.CRYSTAL_SPARK, player.getPos().add(0, 1, 0), 40, 3.0, 0.02);
+		VisualFx.burst(world, player.getPos().add(0, 0.1, 0), 0.5f, 1.1f, 0.6f, 11, BeamEffectEntity.FROST);
 		Fx.sound(world, player, SoundEvents.BLOCK_BEACON_DEACTIVATE, 1.5f, 1.8f);
 		return true;
 	}
@@ -105,7 +108,10 @@ public class Abilities {
 			e.damage(world.getDamageSources().indirectMagic(player, player), 4.0f);
 			Fx.particles(world, ParticleTypes.PORTAL, e.getPos().add(0, e.getHeight() / 2, 0), 20, 0.3, 0.6);
 		}
-		Fx.particles(world, ParticleTypes.REVERSE_PORTAL, center, 120, 4.0, 0.3);
+		// everything is drawn in: a ring of light closing on you, motes rushing inward
+		Fx.particles(world, ParticleTypes.REVERSE_PORTAL, center, 60, 4.0, 0.3);
+		VisualFx.burst(world, center.add(0, -0.4, 0), 16.0f, -1.3f, 1.2f, 12, BeamEffectEntity.AMETHYST);
+		VisualFx.converge(world, ModParticles.CRYSTAL_SPARK, center, 14, 40, 0.9, 0.5);
 		Fx.sound(world, player, SoundEvents.ENTITY_ENDERMAN_STARE, 1.0f, 0.5f);
 		return true;
 	}

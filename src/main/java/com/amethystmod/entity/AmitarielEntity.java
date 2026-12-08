@@ -192,13 +192,19 @@ public class AmitarielEntity extends BossMob {
 	}
 
 	@Override
+	public void tick() {
+		super.tick();
+		if (getWorld().isClient && age % 16 == 0) {
+			getWorld().addParticle(ModParticles.CRYSTAL_SPARK, getX() + random.nextGaussian() * 0.5, getY() + 1.5 + random.nextGaussian(),
+					getZ() + random.nextGaussian() * 0.5, random.nextGaussian() * 0.01, random.nextGaussian() * 0.01, random.nextGaussian() * 0.01);
+		}
+	}
+
+	@Override
 	protected void mobTick() {
 		super.mobTick();
 		if (!(getWorld() instanceof ServerWorld world)) {
 			return;
-		}
-		if (age % 16 == 0) {
-			world.spawnParticles(ModParticles.CRYSTAL_SPARK, getX(), getY() + 1.5, getZ(), 1, 0.5, 1.0, 0.5, 0.01);
 		}
 		if (dying > 0) {
 			deathTick(world);
@@ -504,7 +510,7 @@ public class AmitarielEntity extends BossMob {
 			play(ANIM_SLAM, 6);
 			Vec3d at = getPos();
 			BossFx.erupt(world, this, at, 4.2, 13.0f * power());
-			BeamEffectEntity.burst(world, at, 0.6f, 0.45f, 0.8f, 10, BeamEffectEntity.AMETHYST);
+			com.amethystmod.VisualFx.burst(world, at, 0.6f, 0.45f, 0.8f, 10, BeamEffectEntity.AMETHYST);
 			// crystals grow out of the floor where the spear struck, and stay a while
 			for (int i = 0; i < 7; i++) {
 				double a = i * Math.PI * 2 / 7 + random.nextDouble() * 0.5;
@@ -760,8 +766,9 @@ public class AmitarielEntity extends BossMob {
 				}
 			}
 			if (elapsed % 8 == 0) {
+				// all the spots share one packet
 				for (Vec3d spot : spots) {
-					world.spawnParticles(ModParticles.PRISM_FLARE, spot.x, spot.y + 12, spot.z, 1, 0.4, 0.4, 0.4, 0.0);
+					com.amethystmod.VisualFx.puff(world, ModParticles.PRISM_FLARE, spot.add(0, 12, 0), 1, 0.4, 0.0);
 				}
 			}
 		}

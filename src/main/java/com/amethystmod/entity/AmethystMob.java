@@ -22,10 +22,11 @@ import net.minecraft.world.World;
 
 /** Base of every creature of the amethyst: crystal sounds, the blight on hit, and an action timer for animations. */
 public abstract class AmethystMob extends HostileEntity implements CrystalKin {
-	private static final TrackedData<Integer> ACTION = DataTracker.registerData(AmethystMob.class, TrackedDataHandlerRegistry.INTEGER);
+	/** World time at which the current pose ends: sent once per pose instead of a countdown every tick. */
+	private static final TrackedData<Long> ACTION_END = DataTracker.registerData(AmethystMob.class, TrackedDataHandlerRegistry.LONG);
 	private static final TrackedData<Integer> ANIM = DataTracker.registerData(AmethystMob.class, TrackedDataHandlerRegistry.INTEGER);
 
-	// Animation poses the models know (see GeoModel). ACTION counts the remaining ticks of the pose.
+	// Animation poses the models know (see GeoModel). ACTION_END says when the pose is over.
 	public static final int ANIM_RAISE = 0;
 	public static final int ANIM_THRUST = 1;
 	public static final int ANIM_CAST = 2;
@@ -45,17 +46,17 @@ public abstract class AmethystMob extends HostileEntity implements CrystalKin {
 	@Override
 	protected void initDataTracker(DataTracker.Builder builder) {
 		super.initDataTracker(builder);
-		builder.add(ACTION, 0);
+		builder.add(ACTION_END, 0L);
 		builder.add(ANIM, 0);
 	}
 
 	/** Remaining ticks of the current ability animation (0 = none). Synced to the client for the model. */
 	public int getAction() {
-		return dataTracker.get(ACTION);
+		return (int) Math.max(0L, dataTracker.get(ACTION_END) - getWorld().getTime());
 	}
 
 	public void setAction(int ticks) {
-		dataTracker.set(ACTION, ticks);
+		dataTracker.set(ACTION_END, ticks <= 0 ? 0L : getWorld().getTime() + ticks);
 	}
 
 	public int getAnim() {
@@ -65,15 +66,7 @@ public abstract class AmethystMob extends HostileEntity implements CrystalKin {
 	/** Starts a pose for {@code ticks} ticks. */
 	public void play(int anim, int ticks) {
 		dataTracker.set(ANIM, anim);
-		dataTracker.set(ACTION, ticks);
-	}
-
-	@Override
-	public void tick() {
-		super.tick();
-		if (!getWorld().isClient && getAction() > 0) {
-			setAction(getAction() - 1);
-		}
+		setAction(ticks);
 	}
 
 	public static void infect(LivingEntity target, int ticks) {

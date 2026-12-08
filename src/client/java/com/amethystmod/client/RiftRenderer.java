@@ -30,14 +30,24 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
 		super(ctx);
 	}
 
-	@Override
-	public boolean shouldRender(RiftEntity entity, Frustum frustum, double x, double y, double z) {
-		return true;
+	/** The outline of the tear (sin^0.7 at each slice), worked out once. */
+	private static final float[] SHAPE = new float[SLICES + 1];
+
+	static {
+		for (int i = 0; i <= SLICES; i++) {
+			SHAPE[i] = (float) Math.pow(Math.sin(Math.PI * i / SLICES), 0.7);
+		}
 	}
 
-	/** Half-width of the tear at height fraction {@code f}, jagged and slowly flickering. */
-	private static float halfWidth(float f, float time, int seed) {
-		float shape = (float) Math.pow(MathHelper.sin((float) Math.PI * f), 0.7);
+	@Override
+	public boolean shouldRender(RiftEntity entity, Frustum frustum, double x, double y, double z) {
+		return !ShaderCompat.shadowPass() && entity.shouldRender(x, y, z) && frustum.isVisible(entity.getBoundingBox().expand(2.5, 1.0, 2.5));
+	}
+
+	/** Half-width of the tear at slice {@code i}, jagged and slowly flickering. */
+	private static float halfWidth(int i, float time, int seed) {
+		float f = (float) i / SLICES;
+		float shape = SHAPE[i];
 		float jag = 1.0f + 0.28f * MathHelper.sin(f * 23.0f + seed) + 0.12f * MathHelper.sin(time * 0.15f + f * 9.0f + seed);
 		return WIDTH * shape * jag;
 	}
@@ -67,9 +77,8 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
 		tear(e, soft, baseY, h, spread * 1.35f, 0.0f, time, 0xAAE070FF, scroll * 1.5f, 2);
 		tear(e, solid, baseY, h, spread, 0.0f, time, 0xFFFFE6FF, scroll * 2, 3);
 		// the void sits just in front of the bright tear on both sides
-		for (float z : new float[]{0.015f, -0.015f}) {
-			tear(e, solid, baseY + h * 0.06f, h * 0.88f, spread * 0.55f, z, time, 0xFF1A0630, scroll * 0.5f, 3);
-		}
+		tear(e, solid, baseY + h * 0.06f, h * 0.88f, spread * 0.55f, 0.015f, time, 0xFF1A0630, scroll * 0.5f, 3);
+		tear(e, solid, baseY + h * 0.06f, h * 0.88f, spread * 0.55f, -0.015f, time, 0xFF1A0630, scroll * 0.5f, 3);
 		matrices.pop();
 
 		// crystal shards circling the rift
@@ -95,8 +104,8 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
 		for (int i = 0; i < SLICES; i++) {
 			float f0 = (float) i / SLICES;
 			float f1 = (float) (i + 1) / SLICES;
-			float w0 = halfWidth(f0, time, seed) * scale;
-			float w1 = halfWidth(f1, time, seed) * scale;
+			float w0 = halfWidth(i, time, seed) * scale;
+			float w1 = halfWidth(i + 1, time, seed) * scale;
 			float x0 = offset(f0, time);
 			float x1 = offset(f1, time);
 			float ya = y0 + f0 * height;
@@ -117,19 +126,20 @@ public class RiftRenderer extends EntityRenderer<RiftEntity> {
 
 	private static void box(MatrixStack.Entry e, VertexConsumer c, float x0, float x1, float y0, float y1, float z0, float z1, int color) {
 		Matrix4f m = e.getPositionMatrix();
-		float[][] faces = {
-				{x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0},
-				{x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1},
-				{x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1},
-				{x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0},
-				{x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1},
-				{x0, y0, z0, x0, y0, z1, x1, y0, z1, x1, y0, z0}};
-		for (float[] q : faces) {
-			vertex(e, m, c, q[0], q[1], q[2], color, 0, 0);
-			vertex(e, m, c, q[3], q[4], q[5], color, 0, 1);
-			vertex(e, m, c, q[6], q[7], q[8], color, 1, 1);
-			vertex(e, m, c, q[9], q[10], q[11], color, 1, 0);
-		}
+		face(e, m, c, x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, color);
+		face(e, m, c, x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1, color);
+		face(e, m, c, x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, color);
+		face(e, m, c, x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0, color);
+		face(e, m, c, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, color);
+		face(e, m, c, x0, y0, z0, x0, y0, z1, x1, y0, z1, x1, y0, z0, color);
+	}
+
+	private static void face(MatrixStack.Entry e, Matrix4f m, VertexConsumer c, float ax, float ay, float az, float bx, float by, float bz,
+							 float cx, float cy, float cz, float dx, float dy, float dz, int color) {
+		vertex(e, m, c, ax, ay, az, color, 0, 0);
+		vertex(e, m, c, bx, by, bz, color, 0, 1);
+		vertex(e, m, c, cx, cy, cz, color, 1, 1);
+		vertex(e, m, c, dx, dy, dz, color, 1, 0);
 	}
 
 	private static void vertex(MatrixStack.Entry e, Matrix4f m, VertexConsumer c, float x, float y, float z, int color, float u, float v) {

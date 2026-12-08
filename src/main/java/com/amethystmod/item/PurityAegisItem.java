@@ -104,6 +104,18 @@ public class PurityAegisItem extends Item {
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(PurityAegisItem::tick);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(PurityAegisItem::absorb);
+		// forget players who left, so their domes and worlds are not held on to
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			BeamEffectEntity dome = DOMES.remove(handler.getPlayer().getUuid());
+			if (dome != null) {
+				dome.discard();
+			}
+			LAST_HIT.remove(handler.getPlayer().getUuid());
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			DOMES.clear();
+			LAST_HIT.clear();
+		});
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -126,16 +138,19 @@ public class PurityAegisItem extends Item {
 		}
 	}
 
-	/** Keeps the dome around a player while the white hearts last. */
+	/**
+	 * Keeps the dome around a player while the white hearts last. The dome lives until it is taken away
+	 * (it follows its owner and goes when the owner does), so nothing has to be sent while it simply stays.
+	 */
 	private static void dome(ServerPlayerEntity player, boolean up) {
 		BeamEffectEntity dome = DOMES.get(player.getUuid());
 		if (up) {
 			if (dome == null || dome.isRemoved() || dome.getWorld() != player.getWorld()) {
-				dome = BeamEffectEntity.dome(player.getServerWorld(), player, 1.5f, 10, BeamEffectEntity.PURE);
+				if (dome != null) {
+					dome.discard();
+				}
+				dome = BeamEffectEntity.dome(player.getServerWorld(), player, 1.5f, BeamEffectEntity.FOREVER, BeamEffectEntity.PURE);
 				DOMES.put(player.getUuid(), dome);
-			}
-			if (dome != null) {
-				dome.keepAlive(10);
 			}
 		} else if (dome != null) {
 			dome.discard();
@@ -162,6 +177,10 @@ public class PurityAegisItem extends Item {
 		player.timeUntilRegen = 20;
 		ServerWorld world = player.getServerWorld();
 		world.spawnParticles(ModParticles.WARD_MOTE, player.getX(), player.getY() + 1, player.getZ(), 10, 0.6, 0.6, 0.6, 0.05);
+		if (health - cost <= 0) {
+			// the dome shatters
+			com.amethystmod.VisualFx.flash(world, player.getPos().add(0, 0.9, 0), 2.2f, 8, BeamEffectEntity.PURE);
+		}
 		world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, SoundCategory.PLAYERS, 1.2f,
 				health - cost <= 0 ? 0.6f : 1.4f);
 		if (health - cost <= 0) {

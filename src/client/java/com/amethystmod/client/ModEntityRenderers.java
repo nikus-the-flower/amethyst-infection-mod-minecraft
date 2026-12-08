@@ -34,7 +34,12 @@ public class ModEntityRenderers {
 			EntityRendererRegistry.register(ModEntities.HEART, ctx -> new GeoRenderer<>(ctx, def, layer,
 					e -> e.getStage() <= 1 ? "amethyst_heart" : "amethyst_heart_p" + e.getStage(), 4.0f, 4.0f));
 		}
-		geo(ModEntities.HEART_PYLON, "heart_pylon", 1.0f, 1.0f);
+		{
+			GeoDef def = GeoDef.load("heart_pylon");
+			EntityModelLayer layer = new EntityModelLayer(Identifier.of(AmethystMod.MOD_ID, "heart_pylon"), "main");
+			EntityModelLayerRegistry.registerModelLayer(layer, def::toModelData);
+			EntityRendererRegistry.register(ModEntities.HEART_PYLON, ctx -> new PylonRenderer(ctx, def, layer));
+		}
 		geo(ModEntities.RICARDO, "ricardo", 0.5f, 1.0f);
 		geo(ModEntities.HEART_SENTINEL, "heart_sentinel", 0.6f, 1.0f);
 		{
@@ -47,11 +52,10 @@ public class ModEntityRenderers {
 		EntityRendererRegistry.register(ModEntities.HEART_NODE, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
 		EntityModelLayer shardLayer = armorLayer("shard_bolt");
 		EntityRendererRegistry.register(ModEntities.CRYSTAL_SHARD, ctx -> new ShardRenderer(ctx, shardLayer));
-		EntityModelLayer spikeLayer = armorLayer("crystal_spike");
-		EntityModelLayer runeLayer = armorLayer("rune_ring");
-		EntityRendererRegistry.register(ModEntities.CRYSTAL_SPIKE, ctx -> new CrystalEffectRenderer(ctx, spikeLayer, "crystal_spike", false));
-		EntityRendererRegistry.register(ModEntities.RUNE_CIRCLE, ctx -> new CrystalEffectRenderer(ctx, runeLayer, "rune_ring", true));
-		EntityRendererRegistry.register(ModEntities.FALLING_CRYSTAL, ctx -> new CrystalEffectRenderer(ctx, spikeLayer, "crystal_spike", false, true));
+		// spikes, falling crystals and rune circles are drawn from a few faces (textures/effect), not cube models
+		EntityRendererRegistry.register(ModEntities.CRYSTAL_SPIKE, ctx -> new CrystalEffectRenderer(ctx, false, false));
+		EntityRendererRegistry.register(ModEntities.RUNE_CIRCLE, ctx -> new CrystalEffectRenderer(ctx, true, false));
+		EntityRendererRegistry.register(ModEntities.FALLING_CRYSTAL, ctx -> new CrystalEffectRenderer(ctx, false, true));
 		EntityRendererRegistry.register(ModEntities.BEAM_EFFECT, BeamEffectRenderer::new);
 		EntityRendererRegistry.register(ModEntities.RIFT, RiftRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SLASH, SlashRenderer::new);

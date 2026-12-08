@@ -20,25 +20,41 @@ import net.minecraft.util.Identifier;
  * halo, wings of light) on top of the normal armor layer, attached to the player's own body parts.
  */
 public class ArmorExtras extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
-	private record Set(String name, ModelPart root, Item helmet, Item chestplate, Item leggings, Item boots) {
-		Identifier texture() {
-			return Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + name + ".png");
+	private static final class Set {
+		final ModelPart root;
+		final Item helmet;
+		final Item chestplate;
+		final Item leggings;
+		final Item boots;
+		final RenderLayer texture;
+		final RenderLayer glow;
+		/** The extra parts by name, looked up once. */
+		final java.util.Map<String, ModelPart> parts = new java.util.HashMap<>();
+
+		Set(String name, ModelPart root, Item helmet, Item chestplate, Item leggings, Item boots) {
+			this.root = root;
+			this.helmet = helmet;
+			this.chestplate = chestplate;
+			this.leggings = leggings;
+			this.boots = boots;
+			this.texture = RenderLayer.getEntityCutoutNoCull(Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + name + ".png"));
+			this.glow = RenderLayer.getEyes(Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + name + "_glow.png"));
 		}
 
-		Identifier glow() {
-			return Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + name + "_glow.png");
+		ModelPart part(String name) {
+			return parts.computeIfAbsent(name, root::getChild);
 		}
 	}
 
-	private final Set amethyst;
-	private final Set purified;
+	private final Set[] sets;
 
 	public ArmorExtras(PlayerEntityRenderer renderer, ModelPart amethystRoot, ModelPart purifiedRoot) {
 		super(renderer);
-		amethyst = new Set("armor_amethyst", amethystRoot, ModItems.AMETHYST_HELMET, ModItems.AMETHYST_CHESTPLATE,
+		Set amethyst = new Set("armor_amethyst", amethystRoot, ModItems.AMETHYST_HELMET, ModItems.AMETHYST_CHESTPLATE,
 				ModItems.AMETHYST_LEGGINGS, ModItems.AMETHYST_BOOTS);
-		purified = new Set("armor_purified", purifiedRoot, ModItems.PURIFIED_HELMET, ModItems.PURIFIED_CHESTPLATE,
+		Set purified = new Set("armor_purified", purifiedRoot, ModItems.PURIFIED_HELMET, ModItems.PURIFIED_CHESTPLATE,
 				ModItems.PURIFIED_LEGGINGS, ModItems.PURIFIED_BOOTS);
+		sets = new Set[]{amethyst, purified};
 	}
 
 	@Override
@@ -49,20 +65,24 @@ public class ArmorExtras extends FeatureRenderer<AbstractClientPlayerEntity, Pla
 			return;
 		}
 		PlayerEntityModel<AbstractClientPlayerEntity> model = getContextModel();
-		for (Set set : new Set[]{amethyst, purified}) {
-			if (player.getEquippedStack(EquipmentSlot.HEAD).isOf(set.helmet())) {
+		net.minecraft.item.ItemStack head = player.getEquippedStack(EquipmentSlot.HEAD);
+		net.minecraft.item.ItemStack chest = player.getEquippedStack(EquipmentSlot.CHEST);
+		net.minecraft.item.ItemStack legs = player.getEquippedStack(EquipmentSlot.LEGS);
+		net.minecraft.item.ItemStack feet = player.getEquippedStack(EquipmentSlot.FEET);
+		for (Set set : sets) {
+			if (head.isOf(set.helmet)) {
 				draw(matrices, vertexConsumers, light, model.head, set, "helm");
 			}
-			if (player.getEquippedStack(EquipmentSlot.CHEST).isOf(set.chestplate())) {
+			if (chest.isOf(set.chestplate)) {
 				draw(matrices, vertexConsumers, light, model.body, set, "chest");
 				draw(matrices, vertexConsumers, light, model.leftArm, set, "chest_arm_l");
 				draw(matrices, vertexConsumers, light, model.rightArm, set, "chest_arm_r");
 			}
-			if (player.getEquippedStack(EquipmentSlot.LEGS).isOf(set.leggings())) {
+			if (legs.isOf(set.leggings)) {
 				draw(matrices, vertexConsumers, light, model.leftLeg, set, "legs_l");
 				draw(matrices, vertexConsumers, light, model.rightLeg, set, "legs_r");
 			}
-			if (player.getEquippedStack(EquipmentSlot.FEET).isOf(set.boots())) {
+			if (feet.isOf(set.boots)) {
 				draw(matrices, vertexConsumers, light, model.leftLeg, set, "boots_l");
 				draw(matrices, vertexConsumers, light, model.rightLeg, set, "boots_r");
 			}
@@ -70,11 +90,13 @@ public class ArmorExtras extends FeatureRenderer<AbstractClientPlayerEntity, Pla
 	}
 
 	private void draw(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ModelPart attachTo, Set set, String part) {
-		ModelPart extra = set.root().getChild(part);
+		ModelPart extra = set.part(part);
 		matrices.push();
 		attachTo.rotate(matrices);
-		extra.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(set.texture())), light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
-		extra.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEyes(set.glow())), 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+		extra.render(matrices, vertexConsumers.getBuffer(set.texture), light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+		if (!ShaderCompat.shadowPass()) {
+			extra.render(matrices, vertexConsumers.getBuffer(set.glow), 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+		}
 		matrices.pop();
 	}
 }

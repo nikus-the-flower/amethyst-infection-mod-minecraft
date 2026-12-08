@@ -30,6 +30,10 @@ public class PhantomSpearRenderer extends EntityRenderer<PhantomSpearEntity> {
 	@Override
 	public void render(PhantomSpearEntity entity, float yaw, float tickDelta, MatrixStack matrices,
 					   VertexConsumerProvider vertexConsumers, int light) {
+		// a ghost of light: no shadow in a shader pack's shadow map
+		if (ShaderCompat.shadowPass()) {
+			return;
+		}
 		matrices.push();
 		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(MathHelper.lerp(tickDelta, entity.prevYaw, entity.getYaw()) - 90.0f));
 		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(MathHelper.lerp(tickDelta, entity.prevPitch, entity.getPitch())));

@@ -19,6 +19,15 @@ public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 	private final ModelPart root;
 	private final String anim;
 	private final Map<String, ModelPart> parts = new HashMap<>();
+	/** Every part of the model, collected once (traversing the tree made a new stream every frame). */
+	private final ModelPart[] all;
+	/** The parts in the order of the definition (for the glow layer to copy the pose). */
+	private final ModelPart[] ordered;
+	/** A coarse copy for a shader pack's shadow map (only some models have one), and its parts. */
+	@org.jetbrains.annotations.Nullable
+	private final ModelPart shadowRoot;
+	private final ModelPart[] shadowParts;
+	private static final HeartEntity.Move[] MOVES = HeartEntity.Move.values();
 
 	public GeoModel(ModelPart root, GeoDef def) {
 		this.root = root;
@@ -34,6 +43,35 @@ public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 			}
 			parts.put(part.name(), found);
 		}
+		this.all = root.traverse().toArray(ModelPart[]::new);
+		this.ordered = def.resolve(root);
+		if (def.hasShadowModel()) {
+			this.shadowRoot = def.toShadowModelData().createModel();
+			this.shadowParts = def.resolve(shadowRoot);
+		} else {
+			this.shadowRoot = null;
+			this.shadowParts = null;
+		}
+	}
+
+	public ModelPart[] ordered() {
+		return ordered;
+	}
+
+	public boolean hasShadowModel() {
+		return shadowRoot != null;
+	}
+
+	@Override
+	public void render(net.minecraft.client.util.math.MatrixStack matrices, net.minecraft.client.render.VertexConsumer vertices,
+					   int light, int overlay, int color) {
+		if (shadowRoot != null && ShaderCompat.shadowPass()) {
+			// the shadow map gets the coarse copy, in the same pose
+			GlowModels.copyPose(root, ordered, shadowRoot, shadowParts);
+			shadowRoot.render(matrices, vertices, light, overlay, color);
+			return;
+		}
+		super.render(matrices, vertices, light, overlay, color);
 	}
 
 	@Override
@@ -147,7 +185,9 @@ public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 
 	@Override
 	public void setAngles(T entity, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
-		root.traverse().forEach(ModelPart::resetTransform);
+		for (ModelPart part : all) {
+			part.resetTransform();
+		}
 		float yaw = headYaw * 0.017453292f;
 		float pitch = headPitch * 0.017453292f;
 		float swing = MathHelper.cos(limbAngle * 0.6662f) * limbDistance;
@@ -249,8 +289,8 @@ public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 						} else if (move == HeartEntity.Move.PENTAGON.ordinal()) {
 							// rears up, then slams down as the big crystals burst
 							lift += left > 50 ? 3.5f * (90 - left) / 40.0f : left > 40 ? -2.0f : 0.0f;
-						} else if (move == HeartEntity.Move.CHASE.ordinal() || (move >= 0 && move < HeartEntity.Move.values().length
-								&& HeartEntity.Move.values()[move].combo())) {
+						} else if (move == HeartEntity.Move.CHASE.ordinal() || (move >= 0 && move < MOVES.length
+								&& MOVES[move].combo())) {
 							beat += 0.07f * MathHelper.sin(age * 1.6f);
 							shiver = 0.4f;
 						} else if (move == HeartEntity.Move.SPIRAL.ordinal() || move == HeartEntity.Move.BIG_SPIRAL.ordinal()

@@ -184,6 +184,18 @@ public final class InfectionManager {
 		return out;
 	}
 
+	/** cos/sin of the middle of each ray, worked out once. */
+	private static final double[] RAY_COS = new double[RAYS];
+	private static final double[] RAY_SIN = new double[RAYS];
+
+	static {
+		for (int ray = 0; ray < RAYS; ray++) {
+			double a = (ray + 0.5) * Math.PI * 2 / RAYS - Math.PI;
+			RAY_COS[ray] = Math.cos(a);
+			RAY_SIN[ray] = Math.sin(a);
+		}
+	}
+
 	private static int rayOf(double dx, double dz) {
 		double a = Math.atan2(dz, dx) + Math.PI;
 		return Math.floorMod((int) Math.floor(a / (Math.PI * 2) * RAYS), RAYS);
@@ -242,7 +254,7 @@ public final class InfectionManager {
 
 	private static boolean isGround(BlockState s) {
 		Block b = s.getBlock();
-		return b != ModBlocks.INFECTED_LOG && b != ModBlocks.INFECTED_LEAVES && !ModBlocks.CRYSTALS.contains(b);
+		return b != ModBlocks.INFECTED_LOG && b != ModBlocks.INFECTED_LEAVES && !ModBlocks.isCrystal(b);
 	}
 
 	/** True if the column has nothing more to give a core of this phase (infected, water, or bare rock for a young core). */
@@ -515,7 +527,7 @@ public final class InfectionManager {
 	 * event again, so every couple of seconds the chunks around each player are looked over.
 	 */
 	private static void scanAround(ServerWorld world, Queues q) {
-		List<net.minecraft.server.network.ServerPlayerEntity> players = playersOf(world);
+		List<net.minecraft.server.network.ServerPlayerEntity> players = tickPlayers;
 		if (players.isEmpty() || CoreManager.ACTIVE.isEmpty()) {
 			return;
 		}
@@ -571,7 +583,7 @@ public final class InfectionManager {
 		while (!q.paint.isEmpty() && System.nanoTime() - start < budget) {
 			PaintJob job = q.paint.peekFirst();
 			if (!world.getChunkManager().isChunkLoaded(job.cx, job.cz)
-					|| (job.next == 0 && !(Math.abs(job.cx) <= 4 && Math.abs(job.cz) <= 4) && !nearPlayer(playersOf(world), job.cx, job.cz, PAINT_RANGE + 32))) {
+					|| (job.next == 0 && !(Math.abs(job.cx) <= 4 && Math.abs(job.cz) <= 4) && !nearPlayer(tickPlayers, job.cx, job.cz, PAINT_RANGE + 32))) {
 				q.paint.pollFirst();
 				q.queued.remove(ChunkPos.toLong(job.cx, job.cz));
 				q.done.remove(ChunkPos.toLong(job.cx, job.cz));
@@ -594,10 +606,18 @@ public final class InfectionManager {
 				}
 				for (int i = 0; i < job.cores.size(); i++) {
 					CoreState.Core core = job.cores.get(i);
-					if (job.phases[i] > phase && inLand(core, job.radii[i], x, z)) {
+					if (job.phases[i] <= phase) {
+						continue;
+					}
+					// one distance and one ray for both tests (inside the land, inside its wastes)
+					double dx = x - core.x;
+					double dz = z - core.z;
+					double d2 = dx * dx + dz * dz;
+					double rEff = job.radii[i] * core.shape[rayOf(dx, dz)];
+					if (d2 <= rEff * rEff) {
 						phase = job.phases[i];
 						fromCore = Math.sqrt(core.distanceSq(x + 0.5, z + 0.5));
-						wastes = phase >= 2 && inLand(core, job.radii[i] * 0.85, x, z);
+						wastes = phase >= 2 && d2 <= rEff * rEff * (0.85 * 0.85);
 					}
 				}
 				if (phase > 0 && !isDone(world, x, z, phase, m)) {
@@ -637,9 +657,8 @@ public final class InfectionManager {
 			if (core.reach[ray] >= (int) rEff) {
 				continue;
 			}
-			double a = (ray + 0.5) * Math.PI * 2 / RAYS - Math.PI;
-			double cos = Math.cos(a);
-			double sin = Math.sin(a);
+			double cos = RAY_COS[ray];
+			double sin = RAY_SIN[ray];
 			statSteps++;
 			int painted = 0;
 			int d = Math.max(0, core.reach[ray] - 1);

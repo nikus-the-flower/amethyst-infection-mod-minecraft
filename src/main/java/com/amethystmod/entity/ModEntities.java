@@ -136,17 +136,20 @@ public class ModEntities {
 		if (amethystWorld) {
 			return random.nextInt(10) == 0;
 		}
+		// the cheap checks (the ground and the dice) first: most attempts end here, before the entity search
+		BlockPos below = pos.down();
+		net.minecraft.block.BlockState ground = world.getBlockState(below);
+		boolean ok = ground.getBlock() instanceof InfectedBlock
+				? random.nextInt(6) == 0
+				: random.nextInt(60) == 0 && ground.isSolidBlock(world, below) && world.isSkyVisible(pos);
+		if (!ok) {
+			return false;
+		}
 		// in the normal world the infected land is huge, so there must be a ceiling: no more than a handful of
 		// creatures of the Amethyst around (the cores call their own), or they would fill the whole mob cap and the
 		// server would slow down to a crawl
 		int nearby = world.getEntitiesByClass(AmethystMob.class, new Box(pos).expand(44, 24, 44),
 				e -> !(e instanceof InfectionCoreEntity)).size();
-		if (nearby >= 4) {
-			return false;
-		}
-		if (world.getBlockState(pos.down()).getBlock() instanceof InfectedBlock) {
-			return random.nextInt(6) == 0;
-		}
-		return world.getBlockState(pos.down()).isSolidBlock(world, pos.down()) && world.isSkyVisible(pos) && random.nextInt(60) == 0;
+		return nearby < 4;
 	}
 }

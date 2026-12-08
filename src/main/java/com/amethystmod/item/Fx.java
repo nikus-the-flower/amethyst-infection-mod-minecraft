@@ -23,8 +23,9 @@ public class Fx {
 	public static List<LivingEntity> around(ServerWorld world, Vec3d center, double radius, Predicate<LivingEntity> filter) {
 		Box box = new Box(center.x - radius, center.y - radius, center.z - radius,
 				center.x + radius, center.y + radius, center.z + radius);
-		return world.getEntitiesByClass(LivingEntity.class, box.expand(8),
-				e -> filter.test(e) && distanceSq(e.getBoundingBox(), center) <= radius * radius);
+		// the lookup returns every entity whose box touches the cube, which holds all within the radius
+		return world.getEntitiesByClass(LivingEntity.class, box,
+				e -> distanceSq(e.getBoundingBox(), center) <= radius * radius && filter.test(e));
 	}
 
 	/** Squared distance from a point to the nearest point of a box (0 inside it). */
@@ -61,11 +62,6 @@ public class Fx {
 
 	public static void particles(ServerWorld world, ParticleEffect type, Vec3d pos, int count, double spread, double speed) {
 		world.spawnParticles(type, pos.x, pos.y, pos.z, count, spread, spread, spread, speed);
-	}
-
-	/** A particle that flies along the given direction (count 0 makes the offset the direction). */
-	public static void shoot(ServerWorld world, ParticleEffect type, Vec3d pos, Vec3d dir, double speed) {
-		world.spawnParticles(type, pos.x, pos.y, pos.z, 0, dir.x, dir.y, dir.z, speed);
 	}
 
 	public static void sound(ServerWorld world, Entity at, SoundEvent sound, float volume, float pitch) {

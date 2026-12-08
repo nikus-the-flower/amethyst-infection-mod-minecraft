@@ -86,17 +86,58 @@ public class AltarBlockEntity extends BlockEntity {
 		return stack.isOf(ModItems.PURITY_SHARD) || stack.isOf(ModItems.EMPEROR_CROWN) || stack.isOf(ModItems.CHAOS_FLASK);
 	}
 
+	private static Map<Item, Item> recipes;
+
 	/** What the altar turns an item into, or null. */
 	public static Item purified(Item item) {
-		Map<Item, Item> map = Map.of(
-				ModItems.AMETHYST_ESSENCE, ModItems.PURIFIED_AMETHYST,
-				ModItems.AMETHYST_HELMET, ModItems.PURIFIED_HELMET,
-				ModItems.AMETHYST_CHESTPLATE, ModItems.PURIFIED_CHESTPLATE,
-				ModItems.AMETHYST_LEGGINGS, ModItems.PURIFIED_LEGGINGS,
-				ModItems.AMETHYST_BOOTS, ModItems.PURIFIED_BOOTS,
-				ModItems.AMETHYST_SWORD, ModItems.PURIFIER_BLADE,
-				ModItems.AMITARIEL_SPEAR, ModItems.PURIFIED_SPEAR);
-		return map.get(item);
+		if (recipes == null) {
+			// built on first use (the items are registered by then), once
+			recipes = Map.of(
+					ModItems.AMETHYST_ESSENCE, ModItems.PURIFIED_AMETHYST,
+					ModItems.AMETHYST_HELMET, ModItems.PURIFIED_HELMET,
+					ModItems.AMETHYST_CHESTPLATE, ModItems.PURIFIED_CHESTPLATE,
+					ModItems.AMETHYST_LEGGINGS, ModItems.PURIFIED_LEGGINGS,
+					ModItems.AMETHYST_BOOTS, ModItems.PURIFIED_BOOTS,
+					ModItems.AMETHYST_SWORD, ModItems.PURIFIER_BLADE,
+					ModItems.AMITARIEL_SPEAR, ModItems.PURIFIED_SPEAR);
+		}
+		return recipes.get(item);
+	}
+
+	// what the pedestals around this altar hold, looked up now and then instead of every frame
+	private List<AltarBlockEntity> pedestalCache = List.of();
+	private boolean awakeCache;
+	private long cacheTime = Long.MIN_VALUE;
+
+	private void refreshCache() {
+		if (world == null) {
+			return;
+		}
+		long now = world.getTime();
+		if (now - cacheTime < 10 && now >= cacheTime) {
+			return;
+		}
+		cacheTime = now;
+		pedestalCache = pedestals(world, pos);
+		Set<Item> relics = new HashSet<>();
+		for (AltarBlockEntity p : pedestalCache) {
+			if (isRelic(p.stack)) {
+				relics.add(p.stack.getItem());
+			}
+		}
+		awakeCache = relics.size() == 3;
+	}
+
+	/** The pedestals around this altar (refreshed twice a second): for drawing, not for the rules. */
+	public List<AltarBlockEntity> nearbyPedestals() {
+		refreshCache();
+		return pedestalCache;
+	}
+
+	/** Whether the three relics stand around this altar (refreshed twice a second): for drawing. */
+	public boolean looksAwake() {
+		refreshCache();
+		return awakeCache;
 	}
 
 	/** The pedestals around an altar. */
@@ -130,20 +171,34 @@ public class AltarBlockEntity extends BlockEntity {
 		world.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.BLOCKS, 2.0f, 0.6f);
 	}
 
+	/** The ritual's sparks: motes over the item and glints running from each relic to it, drawn by the client. */
+	public static void clientTick(World world, BlockPos pos, BlockState state, AltarBlockEntity be) {
+		if (be.ritualStart < 0) {
+			return;
+		}
+		long t = world.getTime() - be.ritualStart;
+		if (t < 0 || t > RITUAL_TICKS || t % 4 != 0) {
+			return;
+		}
+		Vec3d top = Vec3d.ofCenter(pos).add(0, 1.4 + t / (double) RITUAL_TICKS, 0);
+		var random = world.random;
+		for (int i = 0; i < 3; i++) {
+			world.addParticle(ModParticles.WARD_MOTE, top.x + random.nextGaussian() * 0.3, top.y + random.nextGaussian() * 0.3,
+					top.z + random.nextGaussian() * 0.3, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
+		}
+		for (AltarBlockEntity p : be.nearbyPedestals()) {
+			Vec3d from = Vec3d.ofCenter(p.pos).add(0, 1.2, 0);
+			Vec3d mid = from.lerp(top, (t % 20) / 20.0);
+			world.addParticle(ModParticles.CRYSTAL_SPARK, mid.x, mid.y, mid.z, 0, 0, 0);
+		}
+	}
+
 	public static void serverTick(World world, BlockPos pos, BlockState state, AltarBlockEntity be) {
 		if (be.ritualStart < 0 || !(world instanceof ServerWorld server)) {
 			return;
 		}
 		long t = world.getTime() - be.ritualStart;
 		Vec3d top = Vec3d.ofCenter(pos).add(0, 1.4 + t / (double) RITUAL_TICKS, 0);
-		if (t % 4 == 0) {
-			server.spawnParticles(ModParticles.WARD_MOTE, top.x, top.y, top.z, 3, 0.3, 0.3, 0.3, 0.02);
-			for (AltarBlockEntity p : pedestals(world, pos)) {
-				Vec3d from = Vec3d.ofCenter(p.pos).add(0, 1.2, 0);
-				Vec3d mid = from.lerp(top, (t % 20) / 20.0);
-				server.spawnParticles(ModParticles.CRYSTAL_SPARK, mid.x, mid.y, mid.z, 1, 0.05, 0.05, 0.05, 0.0);
-			}
-		}
 		if (t % 20 == 0) {
 			world.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.BLOCKS, 1.5f, 0.6f + t / 120.0f);
 		}
@@ -154,8 +209,11 @@ public class AltarBlockEntity extends BlockEntity {
 			}
 			be.ritualStart = -1;
 			be.changed();
-			server.spawnParticles(ModParticles.WARD_MOTE, top.x, top.y, top.z, 60, 0.6, 0.6, 0.6, 0.15);
-			server.spawnParticles(ModParticles.PRISM_FLARE, top.x, top.y, top.z, 20, 0.4, 0.4, 0.4, 0.1);
+			server.spawnParticles(ModParticles.WARD_MOTE, top.x, top.y, top.z, 40, 0.6, 0.6, 0.6, 0.15);
+			server.spawnParticles(ModParticles.PRISM_FLARE, top.x, top.y, top.z, 14, 0.4, 0.4, 0.4, 0.1);
+			com.amethystmod.VisualFx.flash(server, top, 2.4f, 10, com.amethystmod.entity.BeamEffectEntity.PURE);
+			com.amethystmod.VisualFx.burst(server, Vec3d.ofCenter(pos).add(0, 0.6, 0), 0.5f, 0.35f, 0.6f, 14,
+					com.amethystmod.entity.BeamEffectEntity.PURE);
 			world.playSound(null, pos, SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.BLOCKS, 1.0f, 1.4f);
 			world.playSound(null, pos, SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.BLOCKS, 1.5f, 1.6f);
 			if (!StoryState.get(server.getServer()).altarAwakened) {
@@ -182,6 +240,7 @@ public class AltarBlockEntity extends BlockEntity {
 	protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
 		super.readNbt(nbt, registries);
 		stack = nbt.contains("Item") ? ItemStack.fromNbtOrEmpty(registries, nbt.getCompound("Item")) : ItemStack.EMPTY;
+		cacheTime = Long.MIN_VALUE;
 		ritualStart = nbt.contains("RitualStart") ? nbt.getLong("RitualStart") : -1;
 	}
 

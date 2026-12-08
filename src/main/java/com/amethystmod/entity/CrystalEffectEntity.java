@@ -7,7 +7,6 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -15,6 +14,10 @@ import net.minecraft.world.World;
  * A short-lived 3D visual: a crystal spike bursting out of the floor (CRYSTAL_SPIKE), a glowing
  * rune circle warning of an attack (RUNE_CIRCLE), or a crystal falling from the sky that lands
  * {@link #FALL_TICKS} after it appears (FALLING_CRYSTAL). No hitbox, no physics, not saved.
+ *
+ * <p>These exist only on the client: the server asks for one with {@code VisualFx.spike / rune / falling}
+ * and the client makes it with {@link #local}, so a boss attack with dozens of crystals costs no server
+ * entities and one small packet.
  */
 public class CrystalEffectEntity extends Entity {
 	public static final int FALL_TICKS = 12;
@@ -26,15 +29,16 @@ public class CrystalEffectEntity extends Entity {
 		noClip = true;
 	}
 
-	public static void spawn(ServerWorld world, EntityType<CrystalEffectEntity> type, Vec3d pos, float size, int life) {
+	/** A client-only effect (the caller adds it to the client world). */
+	public static CrystalEffectEntity local(World world, EntityType<CrystalEffectEntity> type, Vec3d pos, float yaw, float size, int life) {
 		CrystalEffectEntity e = type.create(world);
 		if (e == null) {
-			return;
+			return null;
 		}
-		e.refreshPositionAndAngles(pos.x, pos.y, pos.z, world.random.nextFloat() * 360, 0);
+		e.refreshPositionAndAngles(pos.x, pos.y, pos.z, yaw, 0);
 		e.dataTracker.set(SIZE, size);
 		e.dataTracker.set(LIFE, life);
-		world.spawnEntity(e);
+		return e;
 	}
 
 	public float getSize() {
@@ -53,10 +57,15 @@ public class CrystalEffectEntity extends Entity {
 
 	@Override
 	public void tick() {
-		super.tick();
-		if (!getWorld().isClient && age >= getLife()) {
+		// nothing moves: only the age (counted by the world) matters, the renderer animates from it
+		if (age >= getLife()) {
 			discard();
 		}
+	}
+
+	@Override
+	public boolean shouldRender(double distance) {
+		return distance < 128 * 128;
 	}
 
 	@Override

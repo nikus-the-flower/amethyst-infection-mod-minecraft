@@ -1,6 +1,6 @@
 package com.amethystmod.entity;
 
-import com.amethystmod.ModParticles;
+import com.amethystmod.VisualFx;
 import com.amethystmod.block.CrystalColor;
 import com.amethystmod.block.ModBlocks;
 import com.amethystmod.item.Fx;
@@ -9,7 +9,6 @@ import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.List;
@@ -37,14 +36,14 @@ public class BossFx {
 		return list;
 	}
 
-	/** A rune circle on the floor that warns of an attack about to land there. */
+	/** A rune circle on the floor that warns of an attack about to land there (drawn by the client). */
 	public static void marker(ServerWorld world, Vec3d pos, double radius, int ticks) {
-		CrystalEffectEntity.spawn(world, ModEntities.RUNE_CIRCLE, pos.add(0, 0.05, 0), (float) radius, ticks);
+		VisualFx.rune(world, pos, (float) radius, ticks);
 	}
 
-	/** A crystal growing out of the floor for a moment. */
+	/** A crystal growing out of the floor for a moment (drawn by the client). */
 	public static void spike(ServerWorld world, Vec3d pos, float size, int ticks) {
-		CrystalEffectEntity.spawn(world, ModEntities.CRYSTAL_SPIKE, pos, size, ticks);
+		VisualFx.spike(world, pos, size, ticks);
 	}
 
 	public static void spikeRing(ServerWorld world, Vec3d center, double radius, int count, float size) {
@@ -52,23 +51,6 @@ public class BossFx {
 			double a = Math.PI * 2 * i / count + world.random.nextDouble() * 0.5;
 			double r = radius * (0.6 + world.random.nextDouble() * 0.4);
 			spike(world, center.add(Math.cos(a) * r, 0, Math.sin(a) * r), size * (0.7f + world.random.nextFloat() * 0.6f), 20 + world.random.nextInt(10));
-		}
-	}
-
-	/** A glowing warning ring on the ground that shrinks and fills as the eruption approaches. */
-	public static void telegraph(ServerWorld world, Vec3d center, double radius, float progress) {
-		int points = (int) (radius * 3);
-		for (int i = 0; i < points; i++) {
-			double a = Math.PI * 2 * i / points;
-			world.spawnParticles(ModParticles.PRISM_FLARE, center.x + Math.cos(a) * radius, center.y + 0.1,
-					center.z + Math.sin(a) * radius, 1, 0, 0, 0, 0);
-		}
-		int fill = (int) (progress * radius * 1.5);
-		for (int i = 0; i < fill; i++) {
-			double a = world.random.nextDouble() * Math.PI * 2;
-			double r = world.random.nextDouble() * radius;
-			world.spawnParticles(ModParticles.CRYSTAL_SPARK, center.x + Math.cos(a) * r, center.y + 0.1 + progress,
-					center.z + Math.sin(a) * r, 1, 0, 0.1, 0, 0.02);
 		}
 	}
 
@@ -80,6 +62,7 @@ public class BossFx {
 		spike(world, center, (float) Math.max(1.0, radius * 0.55), 26);
 		spikeRing(world, center, radius * 0.7, (int) Math.min(6, 2 + radius), (float) Math.max(0.6, radius * 0.25));
 		world.spawnParticles(shard, center.x, center.y + 0.3, center.z, 14, radius * 0.4, 0.3, radius * 0.4, 0.3);
+		VisualFx.burst(world, center.add(0, 0.1, 0), (float) radius * 0.3f, 0.35f + (float) radius * 0.04f, 0.5f, 10, BeamEffectEntity.AMETHYST);
 		world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, source.getSoundCategory(), 2.0f, 0.6f);
 		world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), source.getSoundCategory(), 0.7f, 1.4f);
 		for (LivingEntity e : Fx.around(world, center, radius, foesOf(source))) {
@@ -87,19 +70,5 @@ public class BossFx {
 			Fx.push(e, new Vec3d(0, 0.95, 0));
 			AmethystMob.infect(e, 160);
 		}
-	}
-
-	/** A beam from {@code from} to {@code to}; returns the entities it hit. */
-	public static List<LivingEntity> beam(ServerWorld world, LivingEntity source, Vec3d from, Vec3d to, boolean thin) {
-		Vec3d d = to.subtract(from);
-		double len = d.length();
-		Vec3d step = d.normalize();
-		for (double t = 0; t < len; t += thin ? 1.1 : 0.7) {
-			Vec3d p = from.add(step.multiply(t));
-			world.spawnParticles(thin ? ModParticles.CRYSTAL_SPARK : ModParticles.PRISM_FLARE, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.0);
-		}
-		Box box = new Box(from, to).expand(1.0);
-		return world.getEntitiesByClass(LivingEntity.class, box,
-				e -> foesOf(source).test(e) && e.getBoundingBox().expand(0.4).raycast(from, to).isPresent());
 	}
 }

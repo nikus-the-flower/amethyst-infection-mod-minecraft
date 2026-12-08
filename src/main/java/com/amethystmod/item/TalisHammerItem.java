@@ -1,6 +1,8 @@
 package com.amethystmod.item;
 
 import com.amethystmod.ModParticles;
+import com.amethystmod.VisualFx;
+import com.amethystmod.entity.BeamEffectEntity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LightningEntity;
@@ -59,21 +61,28 @@ public class TalisHammerItem extends Item {
 		if (!(world instanceof ServerWorld serverWorld)) {
 			return;
 		}
-		int used = Math.min(MAX_CHARGE, getMaxUseTime(stack, user) - remainingUseTicks);
+		int raw = getMaxUseTime(stack, user) - remainingUseTicks;
+		int used = Math.min(MAX_CHARGE, raw);
 		float frac = used / (float) MAX_CHARGE;
 		Vec3d top = user.getPos().add(0, 2.0, 0);
-		if (used % 2 == 0) {
+		if (used % 2 == 0 && raw <= MAX_CHARGE) {
 			serverWorld.spawnParticles(ParticleTypes.ELECTRIC_SPARK, top.x, top.y, top.z, 2 + (int) (frac * 8),
 					0.4 + frac * 0.8, 0.5, 0.4 + frac * 0.8, 0.15);
 		}
 		if (used % 20 == 0 && used > 0) {
 			Fx.sound(serverWorld, user, SoundEvents.BLOCK_BEACON_POWER_SELECT, 0.8f + frac, 0.6f + frac * 1.2f);
 		}
-		if (used == MAX_CHARGE) {
+		if (raw == MAX_CHARGE) {
+			// fully charged: one flash and a crackle, not a flood of particles every tick while it is held
 			Fx.particles(serverWorld, ModParticles.PRISM_FLARE, top, 12, 0.8, 0.2);
-			if (user.age % 10 == 0) {
-				Fx.sound(serverWorld, user, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.4f, 2.0f);
-			}
+			VisualFx.flash(serverWorld, top, 1.6f, 8, BeamEffectEntity.STORM);
+		} else if (raw > MAX_CHARGE && raw % 10 == 0) {
+			// held at full charge: a small arc jumps around the hammer now and then
+			Vec3d a = top.add(user.getRandom().nextGaussian() * 0.6, user.getRandom().nextGaussian() * 0.4, user.getRandom().nextGaussian() * 0.6);
+			Vec3d b = top.add(user.getRandom().nextGaussian() * 0.6, user.getRandom().nextGaussian() * 0.4, user.getRandom().nextGaussian() * 0.6);
+			VisualFx.arc(serverWorld, a, b, 4, BeamEffectEntity.STORM);
+			Fx.particles(serverWorld, ParticleTypes.ELECTRIC_SPARK, top, 4, 0.8, 0.15);
+			Fx.sound(serverWorld, user, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, 0.4f, 2.0f);
 		}
 	}
 
@@ -119,13 +128,14 @@ public class TalisHammerItem extends Item {
 				world.spawnEntity(bolt);
 			}
 		}
-		for (double ring = 1.5; ring <= radius; ring += 1.5) {
-			int points = (int) (ring * 6) + 6;
-			for (int i = 0; i < points; i++) {
-				double a = Math.PI * 2 * i / points;
-				world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, center.x + Math.cos(a) * ring, center.y + 0.2,
-						center.z + Math.sin(a) * ring, 1, 0.0, 0.3, 0.0, 0.25);
-			}
+		// a thunderclap ring racing out to the edge of the blow, a second one behind it, and sparks thrown outward
+		int life = (int) Math.ceil(radius / 1.1);
+		VisualFx.burst(world, center.add(0, 0.1, 0), 0.6f, 1.1f, 0.9f + frac, life, BeamEffectEntity.STORM);
+		VisualFx.burst(world, center.add(0, 0.1, 0), 0.3f, 0.7f, 0.5f, life + 4, BeamEffectEntity.AMETHYST);
+		VisualFx.ring(world, ParticleTypes.ELECTRIC_SPARK, center.add(0, 0.2, 0), 0.8, 40, 0.6 + frac * 0.6, 0.1);
+		Fx.particles(world, ParticleTypes.ELECTRIC_SPARK, center.add(0, 0.3, 0), 40, radius * 0.4, 0.25);
+		if (frac > 0.5f) {
+			VisualFx.flash(world, center.add(0, 1, 0), (float) radius * 0.5f, 10, BeamEffectEntity.STORM);
 		}
 		Fx.particles(world, ParticleTypes.EXPLOSION, center, 1 + (int) (frac * 3), 0.5, 0.0);
 		Fx.particles(world, ModParticles.PRISM_FLARE, center.add(0, 0.5, 0), 20 + (int) (frac * 40), radius * 0.4, 0.2);

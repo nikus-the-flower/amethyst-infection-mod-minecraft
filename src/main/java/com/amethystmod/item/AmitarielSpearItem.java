@@ -168,7 +168,7 @@ public class AmitarielSpearItem extends Item {
 	private static void sweep(ServerWorld world, ServerPlayerEntity player) {
 		Vec3d c = player.getPos().add(0, 1.0, 0);
 		com.amethystmod.entity.BeamEffectEntity.whirl(world, player, 2.3f, 1.0f, 9, com.amethystmod.entity.BeamEffectEntity.AMETHYST);
-		com.amethystmod.entity.BeamEffectEntity.burst(world, player.getPos(), 0.6f, 0.4f, 0.7f, 9, com.amethystmod.entity.BeamEffectEntity.AMETHYST);
+		com.amethystmod.VisualFx.burst(world, player.getPos(), 0.6f, 0.4f, 0.7f, 9, com.amethystmod.entity.BeamEffectEntity.AMETHYST);
 		Fx.particles(world, ModParticles.PRISM_FLARE, c, 8, 1.5, 0.15);
 		for (LivingEntity e : Fx.around(world, c, 3.6, Fx.hostileTo(player))) {
 			e.damage(world.getDamageSources().playerAttack(player), 8.0f);

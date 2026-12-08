@@ -43,6 +43,8 @@ public class AmethystMod implements ModInitializer {
 		InfectionManager.register();
 		CoreManager.register();
 		ModNetworking.register();
+		VisualFx.register();
+		com.amethystmod.item.Weapons.register();
 		com.amethystmod.world.WorldSites.register();
 		com.amethystmod.item.PurifiedSpearItem.register();
 		com.amethystmod.item.PurityAegisItem.register();

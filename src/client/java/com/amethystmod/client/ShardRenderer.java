@@ -35,7 +35,9 @@ public class ShardRenderer extends EntityRenderer<CrystalShardEntity> {
 		matrices.scale(-0.7f, -0.7f, 0.7f);
 		matrices.translate(0, -1.501, 0);
 		root.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE)), light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
-		root.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEyes(GLOW)), 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+		if (!ShaderCompat.shadowPass()) {
+			root.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEyes(GLOW)), 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+		}
 		matrices.pop();
 		super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
 	}

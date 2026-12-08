@@ -24,12 +24,36 @@ public class GeoRenderer<T extends MobEntity> extends MobEntityRenderer<T, GeoMo
 		super(ctx, new GeoModel<>(ctx.getPart(layer), def), shadow);
 		this.textureName = textureName;
 		this.scale = scale;
-		addFeature(new Glow<>(this, textureName));
+		addFeature(new Glow<>(this, def, textureName));
+	}
+
+	/** Texture ids and glow layers by texture name, made once instead of every frame. */
+	private static final java.util.Map<String, Identifier> TEXTURES = new java.util.HashMap<>();
+	private static final java.util.Map<String, RenderLayer> GLOWS = new java.util.HashMap<>();
+
+	static Identifier texture(String name) {
+		return TEXTURES.computeIfAbsent(name, n -> Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + n + ".png"));
+	}
+
+	static RenderLayer glow(String name) {
+		return GLOWS.computeIfAbsent(name, n -> RenderLayer.getEyes(Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + n + "_glow.png")));
+	}
+
+	/**
+	 * The coarse shadow model's merged blocks stretch over other parts of the texture, which may be clear:
+	 * drawn solid in the shadow map, so the clear pixels make no holes in the shadow.
+	 */
+	@Override
+	protected RenderLayer getRenderLayer(T entity, boolean showBody, boolean translucent, boolean showOutline) {
+		if (showBody && !translucent && !showOutline && getModel().hasShadowModel() && ShaderCompat.shadowPass()) {
+			return RenderLayer.getEntitySolid(getTexture(entity));
+		}
+		return super.getRenderLayer(entity, showBody, translucent, showOutline);
 	}
 
 	@Override
 	public Identifier getTexture(T entity) {
-		return Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + textureName.apply(entity) + ".png");
+		return texture(textureName.apply(entity));
 	}
 
 	@Override
@@ -44,9 +68,11 @@ public class GeoRenderer<T extends MobEntity> extends MobEntityRenderer<T, GeoMo
 
 	private static class Glow<T extends MobEntity> extends FeatureRenderer<T, GeoModel<T>> {
 		private final java.util.function.Function<T, String> textureName;
+		private final GeoDef def;
 
-		Glow(FeatureRendererContext<T, GeoModel<T>> context, java.util.function.Function<T, String> textureName) {
+		Glow(FeatureRendererContext<T, GeoModel<T>> context, GeoDef def, java.util.function.Function<T, String> textureName) {
 			super(context);
+			this.def = def;
 			this.textureName = textureName;
 		}
 
@@ -54,8 +80,15 @@ public class GeoRenderer<T extends MobEntity> extends MobEntityRenderer<T, GeoMo
 		public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, T entity,
 						   float limbAngle, float limbDistance, float tickDelta, float animationProgress,
 						   float headYaw, float headPitch) {
-			VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEyes(Identifier.of(AmethystMod.MOD_ID, "textures/entity/" + textureName.apply(entity) + "_glow.png")));
-			getContextModel().render(matrices, consumer, 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+			// light does not cast shadows: the glow is left out of a shader pack's shadow map
+			if (ShaderCompat.shadowPass()) {
+				return;
+			}
+			String name = textureName.apply(entity);
+			GlowModels.Glow glow = GlowModels.get(def, name);
+			GeoModel<T> model = getContextModel();
+			GlowModels.copyPose(model.getPart(), model.ordered(), glow);
+			glow.root().render(matrices, vertexConsumers.getBuffer(glow(name)), 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
 		}
 	}
 }

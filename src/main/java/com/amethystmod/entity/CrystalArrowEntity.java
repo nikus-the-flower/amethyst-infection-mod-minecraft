@@ -40,8 +40,9 @@ public class CrystalArrowEntity extends PersistentProjectileEntity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (getWorld() instanceof ServerWorld world && !inGround && age % 2 == 0) {
-			world.spawnParticles(ModParticles.CRYSTAL_SPARK, getX(), getY(), getZ(), 1, 0.05, 0.05, 0.05, 0.0);
+		if (getWorld().isClient && !inGround && age % 2 == 0) {
+			getWorld().addParticle(ModParticles.CRYSTAL_SPARK, getX() + random.nextGaussian() * 0.05, getY() + random.nextGaussian() * 0.05,
+					getZ() + random.nextGaussian() * 0.05, 0, 0, 0);
 		}
 	}
 

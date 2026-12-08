@@ -13,8 +13,10 @@ import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
 /**
@@ -26,16 +28,82 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 	private static final int CORE = 0xFFFFE0FF;
 	private static final int GLOW = 0x88C060FF;
 	private static final int AIM = 0xCCFF4FA8;
-	/** Bright core and soft glow of each colour (amethyst, pure). */
-	private static final int[][] PALETTE = {{CORE, GLOW}, {0xFFF4FFFF, 0x8890D8FF}};
+	/** Bright core and soft glow of each colour (amethyst, pure, frost, storm, fire, hot). */
+	private static final int[][] PALETTE = {{CORE, GLOW}, {0xFFF4FFFF, 0x8890D8FF}, {0xFFE8FBFF, 0x8860C8FF},
+			{0xFFFFFFE8, 0x99A8B8FF}, {0xFFFFE8B0, 0x99FF7A20}, {0xFFFFD0E8, 0x99FF3070}};
+
+	// a unit sphere (longitude x latitude grid), worked out once instead of thousands of sin/cos a frame
+	private static final int LON = 16;
+	private static final int LAT = 10;
+	private static final float[] SPHERE_X = new float[(LAT + 1) * (LON + 1)];
+	private static final float[] SPHERE_Y = new float[(LAT + 1) * (LON + 1)];
+	private static final float[] SPHERE_Z = new float[(LAT + 1) * (LON + 1)];
+	/** cos/sin of the latitudes of the meridian lines (12 steps from pole to pole). */
+	private static final float[] MERID_COS = new float[13];
+	private static final float[] MERID_SIN = new float[13];
+	/** Unit circle in 24 steps, for the parallel lines. */
+	private static final float[] CIRCLE_COS = new float[25];
+	private static final float[] CIRCLE_SIN = new float[25];
+
+	static {
+		for (int i = 0; i <= LAT; i++) {
+			float lat = (float) Math.PI * (i / (float) LAT - 0.5f);
+			for (int j = 0; j <= LON; j++) {
+				float lon = (float) Math.PI * 2 * j / LON;
+				int k = i * (LON + 1) + j;
+				SPHERE_X[k] = MathHelper.cos(lat) * MathHelper.cos(lon);
+				SPHERE_Y[k] = MathHelper.sin(lat);
+				SPHERE_Z[k] = MathHelper.cos(lat) * MathHelper.sin(lon);
+			}
+		}
+		for (int i = 0; i <= 12; i++) {
+			float lat = (float) Math.PI * (i / 12.0f - 0.5f);
+			MERID_COS[i] = MathHelper.cos(lat);
+			MERID_SIN[i] = MathHelper.sin(lat);
+		}
+		for (int j = 0; j <= 24; j++) {
+			float a = (float) Math.PI * 2 * j / 24;
+			CIRCLE_COS[j] = MathHelper.cos(a);
+			CIRCLE_SIN[j] = MathHelper.sin(a);
+		}
+	}
 
 	public BeamEffectRenderer(EntityRendererFactory.Context ctx) {
 		super(ctx);
 	}
 
+	/** Only drawn when some part of its shape is on screen (the shapes reach far beyond the tiny entity box). */
 	@Override
 	public boolean shouldRender(BeamEffectEntity entity, Frustum frustum, double x, double y, double z) {
-		return true;
+		if (ShaderCompat.shadowPass() || !entity.shouldRender(x, y, z)) {
+			return false;
+		}
+		return frustum.isVisible(bounds(entity));
+	}
+
+	private static Box bounds(BeamEffectEntity entity) {
+		Vec3d pos = entity.getPos();
+		switch (entity.getMode()) {
+			case BeamEffectEntity.AIM, BeamEffectEntity.FIRE, BeamEffectEntity.ARC, BeamEffectEntity.LINK -> {
+				Vec3d end = pos.add(entity.direction().multiply(entity.getLength()));
+				return new Box(pos, end).expand(Math.max(1.0, entity.getBeamWidth() * 3));
+			}
+			case BeamEffectEntity.SWEEP, BeamEffectEntity.SECTOR -> {
+				double r = entity.getLength() + 1;
+				return new Box(pos.x - r, pos.y - 1, pos.z - r, pos.x + r, pos.y + 2, pos.z + r);
+			}
+			case BeamEffectEntity.RING -> {
+				double r = entity.ringRadius(1.0f) + 1;
+				return new Box(pos.x - r, pos.y - 1, pos.z - r, pos.x + r, pos.y + entity.getBeamWidth() + 1, pos.z + r);
+			}
+			case BeamEffectEntity.WHIRL, BeamEffectEntity.DOME, BeamEffectEntity.FLASH -> {
+				double r = entity.getLength() * 1.2 + 1.5;
+				return new Box(pos.x - r, pos.y - r, pos.z - r, pos.x + r, pos.y + r + 1, pos.z + r);
+			}
+			default -> {
+				return entity.getBoundingBox().expand(2);
+			}
+		}
 	}
 
 	@Override
@@ -54,7 +122,9 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 					MathHelper.lerp(tickDelta, owner.prevY, owner.getY()) - MathHelper.lerp(tickDelta, entity.prevY, entity.getY()),
 					MathHelper.lerp(tickDelta, owner.prevZ, owner.getZ()) - MathHelper.lerp(tickDelta, entity.prevZ, entity.getZ()));
 		}
-		float fade = Math.min(1.0f, Math.min((entity.age + tickDelta) / 4.0f, (entity.getLife() - entity.age - tickDelta) / 6.0f));
+		float appear = (entity.age + tickDelta) / 4.0f;
+		float fade = entity.getLife() < 0 ? Math.min(1.0f, appear)
+				: Math.min(1.0f, Math.min(appear, (entity.getLife() - entity.age - tickDelta) / 6.0f));
 		fade = Math.max(0.0f, fade);
 		switch (entity.getMode()) {
 			case BeamEffectEntity.AIM, BeamEffectEntity.FIRE -> {
@@ -98,9 +168,11 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 				if (entity.age + tickDelta >= entity.getDelay()) {
 					float r = entity.ringRadius(tickDelta);
 					float h = entity.getBeamWidth();
-					ring(matrices.peek(), solid, r, 0.02f, h * 0.8f, colors[0], scroll * 3);
-					ring(matrices.peek(), soft, r + 0.25f, 0.0f, h, colors[1], scroll * 2);
-					ring(matrices.peek(), soft, r - 0.25f, 0.0f, h, colors[1], scroll * 2);
+					// a burst (a client effect) fades as it spreads; a server wave stays solid until it ends
+					float f = entity.isLocal() ? 1.0f - entity.progress(tickDelta) * entity.progress(tickDelta) : 1.0f;
+					ring(matrices.peek(), solid, r, 0.02f, h * 0.8f, withAlpha(colors[0], f), scroll * 3);
+					ring(matrices.peek(), soft, r + 0.25f, 0.0f, h, withAlpha(colors[1], f), scroll * 2);
+					ring(matrices.peek(), soft, r - 0.25f, 0.0f, h, withAlpha(colors[1], f), scroll * 2);
 				}
 			}
 			case BeamEffectEntity.WHIRL -> {
@@ -125,6 +197,32 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 				matrices.translate(0, 0.9, 0);
 				sphere(matrices.peek(), soft, r, withAlpha(colors[1] & 0x30FFFFFF, fade * pulse), scroll * 0.3f);
 				sphereLines(matrices.peek(), soft, r * 1.005f, time, withAlpha(colors[0] & 0x99FFFFFF, fade * pulse));
+			}
+			case BeamEffectEntity.ARC -> {
+				matrices.multiply(RotationAxis.POSITIVE_Y.rotation(-entity.getAngle()));
+				matrices.multiply(RotationAxis.POSITIVE_Z.rotation(entity.getBeamPitch()));
+				float f = 1.0f - entity.progress(tickDelta);
+				// the bolt jumps to a new shape every other tick
+				long seed = (long) entity.getSpeed() * 7919L + (entity.age / 2) * 31L;
+				bolt(matrices.peek(), solid, soft, entity.getLength(), seed, withAlpha(colors[0], f), withAlpha(colors[1], f), true);
+			}
+			case BeamEffectEntity.LINK -> {
+				matrices.multiply(RotationAxis.POSITIVE_Y.rotation(-entity.getAngle()));
+				matrices.multiply(RotationAxis.POSITIVE_Z.rotation(entity.getBeamPitch()));
+				float len = entity.getLength();
+				float w = entity.getBeamWidth() * (1.0f - 0.6f * entity.progress(tickDelta));
+				float f = fade;
+				MatrixStack.Entry e = matrices.peek();
+				box(e, solid, 0, len, -w * 0.5f, w * 0.5f, -w * 0.5f, w * 0.5f, withAlpha(colors[0], f), scroll * 3, len * 0.25f);
+				box(e, soft, 0, len, -w * 1.6f, w * 1.6f, -w * 1.6f, w * 1.6f, withAlpha(colors[1], f), scroll * 2, len * 0.25f);
+			}
+			case BeamEffectEntity.SECTOR -> sector(matrices.peek(), solid, soft, entity, tickDelta, time, colors, scroll);
+			case BeamEffectEntity.FLASH -> {
+				float p = entity.progress(tickDelta);
+				float r = entity.getLength() * (0.25f + 0.75f * (1.0f - (1.0f - p) * (1.0f - p)));
+				float f = 1.0f - p;
+				sphere(matrices.peek(), soft, r, withAlpha(colors[1], f), scroll);
+				sphere(matrices.peek(), soft, r * 0.55f, withAlpha(colors[0] & 0xAAFFFFFF, f * f), scroll * 2);
 			}
 			default -> {
 			}
@@ -160,25 +258,23 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 			float ix1 = MathHelper.cos(a1) * (r - w1);
 			float iz1 = MathHelper.sin(a1) * (r - w1);
 			float v = v0 + i / (float) n;
-			for (float y : new float[]{thick, -thick}) {
-				quad(e, c, ix0, y, iz0, ox0, y, oz0, ox1, y, oz1, ix1, y, iz1, color, v, v + 1.0f / n);
-			}
+			quad(e, c, ix0, thick, iz0, ox0, thick, oz0, ox1, thick, oz1, ix1, thick, iz1, color, v, v + 1.0f / n);
+			quad(e, c, ix0, -thick, iz0, ox0, -thick, oz0, ox1, -thick, oz1, ix1, -thick, iz1, color, v, v + 1.0f / n);
 			quad(e, c, ox0, -thick, oz0, ox1, -thick, oz1, ox1, thick, oz1, ox0, thick, oz0, color, v, v + 1.0f / n);
 		}
 	}
 
-	/** A sphere of radius r, drawn from both sides. */
+	/** A sphere of radius r, drawn from both sides (from the cached unit sphere). */
 	private static void sphere(MatrixStack.Entry e, VertexConsumer c, float r, int color, float v0) {
-		int lon = 20;
-		int lat = 12;
-		for (int i = 0; i < lat; i++) {
-			float p0 = (float) Math.PI * (i / (float) lat - 0.5f);
-			float p1 = (float) Math.PI * ((i + 1) / (float) lat - 0.5f);
-			for (int j = 0; j < lon; j++) {
-				float t0 = (float) Math.PI * 2 * j / lon;
-				float t1 = (float) Math.PI * 2 * (j + 1) / lon;
-				quad(e, c, sx(r, p0, t0), sy(r, p0), sz(r, p0, t0), sx(r, p0, t1), sy(r, p0), sz(r, p0, t1),
-						sx(r, p1, t1), sy(r, p1), sz(r, p1, t1), sx(r, p1, t0), sy(r, p1), sz(r, p1, t0), color, v0, v0 + 0.3f);
+		for (int i = 0; i < LAT; i++) {
+			for (int j = 0; j < LON; j++) {
+				int a = i * (LON + 1) + j;
+				int b = a + 1;
+				int cc = a + LON + 2;
+				int d = a + LON + 1;
+				quad(e, c, SPHERE_X[a] * r, SPHERE_Y[a] * r, SPHERE_Z[a] * r, SPHERE_X[b] * r, SPHERE_Y[b] * r, SPHERE_Z[b] * r,
+						SPHERE_X[cc] * r, SPHERE_Y[cc] * r, SPHERE_Z[cc] * r, SPHERE_X[d] * r, SPHERE_Y[d] * r, SPHERE_Z[d] * r,
+						color, v0, v0 + 0.3f);
 			}
 		}
 	}
@@ -188,33 +284,114 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 		float w = 0.035f;
 		for (int j = 0; j < 6; j++) {
 			float t = (float) Math.PI * j / 3 + time * 0.02f;
+			float ca = MathHelper.cos(t - w);
+			float sa = MathHelper.sin(t - w);
+			float cb = MathHelper.cos(t + w);
+			float sb = MathHelper.sin(t + w);
 			for (int i = 0; i < 12; i++) {
-				float p0 = (float) Math.PI * (i / 12.0f - 0.5f);
-				float p1 = (float) Math.PI * ((i + 1) / 12.0f - 0.5f);
-				quad(e, c, sx(r, p0, t - w), sy(r, p0), sz(r, p0, t - w), sx(r, p0, t + w), sy(r, p0), sz(r, p0, t + w),
-						sx(r, p1, t + w), sy(r, p1), sz(r, p1, t + w), sx(r, p1, t - w), sy(r, p1), sz(r, p1, t - w), color, 0, 1);
+				float r0 = r * MERID_COS[i];
+				float r1 = r * MERID_COS[i + 1];
+				float y0 = r * MERID_SIN[i];
+				float y1 = r * MERID_SIN[i + 1];
+				quad(e, c, r0 * ca, y0, r0 * sa, r0 * cb, y0, r0 * sb, r1 * cb, y1, r1 * sb, r1 * ca, y1, r1 * sa, color, 0, 1);
 			}
 		}
-		for (float lat : new float[]{-0.5f, 0.0f, 0.5f}) {
+		for (float lat : PARALLELS) {
+			float ra = r * MathHelper.cos(lat - w);
+			float rb = r * MathHelper.cos(lat + w);
+			float ya = r * MathHelper.sin(lat - w);
+			float yb = r * MathHelper.sin(lat + w);
 			for (int j = 0; j < 24; j++) {
-				float t0 = (float) Math.PI * 2 * j / 24;
-				float t1 = (float) Math.PI * 2 * (j + 1) / 24;
-				quad(e, c, sx(r, lat - w, t0), sy(r, lat - w), sz(r, lat - w, t0), sx(r, lat - w, t1), sy(r, lat - w), sz(r, lat - w, t1),
-						sx(r, lat + w, t1), sy(r, lat + w), sz(r, lat + w, t1), sx(r, lat + w, t0), sy(r, lat + w), sz(r, lat + w, t0), color, 0, 1);
+				quad(e, c, ra * CIRCLE_COS[j], ya, ra * CIRCLE_SIN[j], ra * CIRCLE_COS[j + 1], ya, ra * CIRCLE_SIN[j + 1],
+						rb * CIRCLE_COS[j + 1], yb, rb * CIRCLE_SIN[j + 1], rb * CIRCLE_COS[j], yb, rb * CIRCLE_SIN[j], color, 0, 1);
 			}
 		}
 	}
 
-	private static float sx(float r, float lat, float lon) {
-		return r * MathHelper.cos(lat) * MathHelper.cos(lon);
+	private static final float[] PARALLELS = {-0.5f, 0.0f, 0.5f};
+
+	/**
+	 * A slice of the floor: a see-through fill that breathes faster as the moment nears, bright edges along
+	 * both sides and the rim, and light running outward. Hot sectors are where the blow lands.
+	 */
+	private static void sector(MatrixStack.Entry e, VertexConsumer solid, VertexConsumer soft, BeamEffectEntity entity, float tickDelta,
+							   float time, int[] colors, float scroll) {
+		float a0 = entity.getAngle();
+		float width = entity.getSpeed();
+		float inner = entity.getInner();
+		float outer = entity.getLength();
+		float p = entity.progress(tickDelta);
+		float appear = MathHelper.clamp((entity.age + tickDelta) / 6.0f, 0, 1);
+		float pulse = 0.65f + 0.35f * MathHelper.sin(time * (0.15f + p * 0.6f));
+		float alpha = appear * pulse * (0.45f + 0.55f * p);
+		int steps = Math.max(4, (int) (width * outer / 1.5f));
+		int fill = withAlpha(colors[1] & 0x55FFFFFF, alpha);
+		int edge = withAlpha(colors[0], appear * (0.6f + 0.4f * pulse));
+		float y = 0.0f;
+		for (int i = 0; i < steps; i++) {
+			float t0 = a0 + width * i / steps;
+			float t1 = a0 + width * (i + 1) / steps;
+			float c0 = MathHelper.cos(t0);
+			float s0 = MathHelper.sin(t0);
+			float c1 = MathHelper.cos(t1);
+			float s1 = MathHelper.sin(t1);
+			// the fill, flat on the floor
+			quad(e, soft, c0 * inner, y, s0 * inner, c0 * outer, y, s0 * outer, c1 * outer, y, s1 * outer, c1 * inner, y, s1 * inner,
+					fill, scroll, scroll + 1.0f);
+			// a low glowing wall along the rim
+			quad(e, soft, c0 * outer, y, s0 * outer, c1 * outer, y, s1 * outer, c1 * outer, y + 0.45f, s1 * outer, c0 * outer, y + 0.45f,
+					s0 * outer, withAlpha(colors[1], appear * pulse), scroll * 2, scroll * 2 + 0.5f);
+		}
+		// bright lines along both straight edges
+		for (float a : new float[]{a0, a0 + width}) {
+			float c = MathHelper.cos(a);
+			float sn = MathHelper.sin(a);
+			float px = -sn * 0.09f;
+			float pz = c * 0.09f;
+			quad(e, solid, c * inner - px, y + 0.02f, sn * inner - pz, c * outer - px, y + 0.02f, sn * outer - pz,
+					c * outer + px, y + 0.02f, sn * outer + pz, c * inner + px, y + 0.02f, sn * inner + pz, edge, scroll * 3, scroll * 3 + 1.0f);
+			quad(e, soft, c * inner, y, sn * inner, c * outer, y, sn * outer, c * outer, y + 0.6f, sn * outer, c * inner, y + 0.6f,
+					sn * inner, withAlpha(colors[1], appear * pulse * 0.8f), scroll * 2, scroll * 2 + 1.0f);
+		}
 	}
 
-	private static float sy(float r, float lat) {
-		return r * MathHelper.sin(lat);
+	/**
+	 * A jagged bolt along +X from 0 to {@code len}: a bright core and a soft glow over a zigzag, with a
+	 * couple of short forks. The same seed gives the same shape.
+	 */
+	private static void bolt(MatrixStack.Entry e, VertexConsumer solid, VertexConsumer soft, float len, long seed, int core, int glow,
+							 boolean forks) {
+		java.util.Random random = new java.util.Random(seed);
+		int n = Math.max(3, (int) (len * 1.6f));
+		float jag = Math.min(0.6f, 0.12f + len * 0.04f);
+		float py = 0;
+		float pz = 0;
+		float px = 0;
+		for (int i = 1; i <= n; i++) {
+			float x = len * i / n;
+			float edge = i == n ? 0 : 1;
+			float y = (random.nextFloat() - 0.5f) * 2 * jag * edge;
+			float z = (random.nextFloat() - 0.5f) * 2 * jag * edge;
+			segment(e, solid, px, py, pz, x, y, z, 0.035f, core);
+			segment(e, soft, px, py, pz, x, y, z, 0.13f, glow);
+			if (forks && i < n && random.nextFloat() < 0.18f) {
+				float fx = x + 0.4f + random.nextFloat() * 0.6f;
+				float fy = y + (random.nextFloat() - 0.5f) * 1.2f;
+				float fz = z + (random.nextFloat() - 0.5f) * 1.2f;
+				segment(e, solid, x, y, z, fx, fy, fz, 0.02f, core);
+				segment(e, soft, x, y, z, fx, fy, fz, 0.08f, glow);
+			}
+			px = x;
+			py = y;
+			pz = z;
+		}
 	}
 
-	private static float sz(float r, float lat, float lon) {
-		return r * MathHelper.cos(lat) * MathHelper.sin(lon);
+	/** A straight glowing segment between two points: two crossed ribbons, so it reads from any side. */
+	private static void segment(MatrixStack.Entry e, VertexConsumer c, float ax, float ay, float az, float bx, float by, float bz,
+								float w, int color) {
+		quad(e, c, ax, ay - w, az, bx, by - w, bz, bx, by + w, bz, ax, ay + w, az, color, 0, 1);
+		quad(e, c, ax, ay, az - w, bx, by, bz - w, bx, by, bz + w, ax, ay, az + w, color, 0, 1);
 	}
 
 	/** A box along X, drawn from both sides. */
@@ -232,7 +409,7 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 		if (r <= 0.1f) {
 			return;
 		}
-		int segments = Math.max(24, Math.min(96, (int) (r * 4)));
+		int segments = Math.max(24, Math.min(48, (int) (r * 4)));
 		for (int i = 0; i < segments; i++) {
 			float a0 = (float) (Math.PI * 2 * i / segments);
 			float a1 = (float) (Math.PI * 2 * (i + 1) / segments);

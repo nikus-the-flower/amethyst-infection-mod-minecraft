@@ -52,7 +52,7 @@ public class AltarRenderer implements BlockEntityRenderer<AltarBlockEntity> {
 					LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, matrices, buffers, be.getWorld(), 0);
 			matrices.pop();
 		}
-		if (!altar || !AltarBlockEntity.awake(be.getWorld(), be.getPos())) {
+		if (!altar || !be.looksAwake()) {
 			return;
 		}
 		VertexConsumer solid = buffers.getBuffer(RenderLayer.getBeaconBeam(BeaconBlockEntityRenderer.BEAM_TEXTURE, false));
@@ -60,7 +60,7 @@ public class AltarRenderer implements BlockEntityRenderer<AltarBlockEntity> {
 		// light from each relic to the altar
 		Vec3d top = new Vec3d(0.5, 1.3 + ritual * 0.9, 0.5);
 		float width = 0.035f + ritual * 0.07f + 0.01f * MathHelper.sin(time * 0.3f);
-		for (AltarBlockEntity pedestal : AltarBlockEntity.pedestals(be.getWorld(), be.getPos())) {
+		for (AltarBlockEntity pedestal : be.nearbyPedestals()) {
 			Vec3d from = Vec3d.of(pedestal.getPos().subtract(be.getPos())).add(0.5, 1.2, 0.5);
 			Vec3d d = top.subtract(from);
 			matrices.push();

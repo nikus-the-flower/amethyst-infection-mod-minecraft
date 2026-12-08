@@ -1,8 +1,7 @@
 package com.amethystmod.item;
 
 import com.amethystmod.ModParticles;
-import com.amethystmod.block.CrystalColor;
-import com.amethystmod.block.ModBlocks;
+import com.amethystmod.VisualFx;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
@@ -10,8 +9,6 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -21,13 +18,9 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
-import org.joml.Vector3f;
 
 /** The staff and hammer abilities. */
 public class Weapons {
-	private static final DustParticleEffect PINK = new DustParticleEffect(new Vector3f(1.0f, 0.45f, 0.85f), 1.4f);
-	private static final DustParticleEffect VIOLET = new DustParticleEffect(new Vector3f(0.65f, 0.3f, 1.0f), 1.4f);
-
 	private static DamageSource sourceOf(ServerWorld world, LivingEntity user) {
 		return user instanceof PlayerEntity p ? world.getDamageSources().playerAttack(p) : world.getDamageSources().mobAttack(user);
 	}
@@ -36,14 +29,12 @@ public class Weapons {
 	public static void flamethrower(ServerWorld world, LivingEntity user, int usedTicks) {
 		Vec3d dir = user.getRotationVec(1.0f);
 		Vec3d origin = user.getEyePos().add(dir.multiply(0.8)).add(0, -0.25, 0);
-		for (int i = 0; i < 10; i++) {
-			Vec3d spread = dir.add(
-					(user.getRandom().nextDouble() - 0.5) * 0.28,
-					(user.getRandom().nextDouble() - 0.5) * 0.28,
-					(user.getRandom().nextDouble() - 0.5) * 0.28);
-			Fx.shoot(world, i % 4 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, origin, spread, 0.55 + user.getRandom().nextDouble() * 0.3);
+		// the client throws the flames itself: one tiny packet a tick instead of one per flame
+		VisualFx.cone(world, ParticleTypes.FLAME, origin, dir, 6, 0.28, 0.55, 0.85);
+		if (usedTicks % 2 == 0) {
+			VisualFx.cone(world, ParticleTypes.LAVA, origin, dir, 1, 0.28, 0.55, 0.85);
+			VisualFx.cone(world, ParticleTypes.SMOKE, origin.add(dir.multiply(3)), dir, 1, 0.1, 0.1, 0.1);
 		}
-		Fx.shoot(world, ParticleTypes.SMOKE, origin.add(dir.multiply(3)), dir, 0.1);
 		if (usedTicks % 5 == 0) {
 			Fx.sound(world, user, SoundEvents.ITEM_FIRECHARGE_USE, 0.6f, 0.8f);
 		}
@@ -56,9 +47,20 @@ public class Weapons {
 		}
 	}
 
-	/** Prism Scepter: a piercing beam of crystal light. */
-	/** The beam each player's prism scepter is drawing right now. */
+	/** The beam each player's prism scepter is drawing right now (forgotten when they leave). */
 	private static final java.util.Map<java.util.UUID, com.amethystmod.entity.BeamEffectEntity> PRISM_BEAMS = new java.util.HashMap<>();
+
+	public static void register() {
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			com.amethystmod.entity.BeamEffectEntity beam = PRISM_BEAMS.remove(handler.getPlayer().getUuid());
+			if (beam != null) {
+				beam.discard();
+			}
+		});
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> PRISM_BEAMS.clear());
+	}
+
+	/** Prism Scepter: a piercing beam of crystal light. */
 
 	public static void prismBeam(ServerWorld world, LivingEntity user, int usedTicks) {
 		double range = 28.0;
@@ -114,13 +116,8 @@ public class Weapons {
 	public static boolean frostWave(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
 		Vec3d dir = player.getRotationVec(1.0f);
 		Vec3d origin = player.getEyePos().add(dir.multiply(0.8)).add(0, -0.25, 0);
-		for (int i = 0; i < 80; i++) {
-			Vec3d spread = dir.add(
-					(player.getRandom().nextDouble() - 0.5) * 0.7,
-					(player.getRandom().nextDouble() - 0.5) * 0.7,
-					(player.getRandom().nextDouble() - 0.5) * 0.7);
-			Fx.shoot(world, i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE, origin, spread, 0.5 + player.getRandom().nextDouble() * 0.5);
-		}
+		VisualFx.cone(world, ParticleTypes.SNOWFLAKE, origin, dir, 54, 0.7, 0.5, 1.0);
+		VisualFx.cone(world, ParticleTypes.CLOUD, origin, dir, 26, 0.7, 0.5, 1.0);
 		for (LivingEntity e : Fx.cone(world, player, 10.0, 0.75)) {
 			Fx.hurtNoKnockback(e, world.getDamageSources().freeze(), 6.0f);
 			e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 20 * 8, 3));
@@ -138,33 +135,6 @@ public class Weapons {
 		}
 		Fx.sound(world, player, SoundEvents.BLOCK_GLASS_BREAK, 1.0f, 0.5f);
 		Fx.sound(world, player, SoundEvents.ENTITY_PLAYER_HURT_FREEZE, 1.0f, 0.8f);
-		return true;
-	}
-
-	/** Crystal Hammer: slams the ground and sends a crystal shockwave outward. */
-	public static boolean slam(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
-		Vec3d center = player.getPos();
-		for (LivingEntity e : Fx.around(world, center, 7, Fx.hostileTo(player))) {
-			e.damage(world.getDamageSources().playerAttack(player), 14.0f);
-			Vec3d away = e.getPos().subtract(center);
-			Vec3d push = away.lengthSquared() < 0.01 ? Vec3d.ZERO : away.normalize().multiply(0.9);
-			Fx.push(e, push.add(0, 0.95, 0));
-			e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 20 * 3, 1));
-		}
-		BlockStateParticleEffect shard = new BlockStateParticleEffect(ParticleTypes.BLOCK,
-				ModBlocks.crystal(CrystalColor.VIOLET, 1).getDefaultState());
-		for (int ring = 1; ring <= 7; ring++) {
-			for (int i = 0; i < ring * 8; i++) {
-				double angle = (Math.PI * 2 * i) / (ring * 8);
-				Vec3d p = center.add(Math.cos(angle) * ring, 0.2, Math.sin(angle) * ring);
-				Fx.particles(world, shard, p, 3, 0.2, 0.5);
-				if (i % 4 == 0) {
-					Fx.particles(world, ModParticles.CRYSTAL_SPARK, p.add(0, 0.5, 0), 1, 0.1, 0.15);
-				}
-			}
-		}
-		Fx.sound(world, player, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 1.0f, 1.3f);
-		Fx.sound(world, player, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 2.0f, 0.5f);
 		return true;
 	}
 }

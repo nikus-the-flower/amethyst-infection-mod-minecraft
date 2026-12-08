@@ -1,6 +1,7 @@
 package com.amethystmod;
 
 import com.amethystmod.effect.ModEffects;
+import com.amethystmod.entity.BeamEffectEntity;
 import com.amethystmod.item.Fx;
 import com.amethystmod.item.ModArmorMaterials;
 import com.amethystmod.item.ModItems;
@@ -71,9 +72,11 @@ public class ArtifactEvents {
 		return ItemStack.EMPTY;
 	}
 
+	private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
 	private static int armorPieces(LivingEntity entity, RegistryEntry<?> material) {
 		int count = 0;
-		for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+		for (EquipmentSlot slot : ARMOR_SLOTS) {
 			if (entity.getEquippedStack(slot).getItem() instanceof ArmorItem armor && armor.getMaterial() == material) {
 				count++;
 			}
@@ -179,22 +182,33 @@ public class ArtifactEvents {
 	}
 
 	private static void applyPassives(ServerPlayerEntity player) {
-		if (player.hasStatusEffect(ModEffects.BLIGHT) && !findArtifact(player, ModItems.PURITY_AMULET).isEmpty()) {
+		// one pass over the inventory for every artifact that works just by being carried
+		boolean amulet = false;
+		boolean aegisHeart = false;
+		boolean blinkRing = false;
+		for (int i = 0; i < player.getInventory().size(); i++) {
+			Item item = player.getInventory().getStack(i).getItem();
+			amulet |= item == ModItems.PURITY_AMULET;
+			aegisHeart |= item == ModItems.AEGIS_HEART;
+			blinkRing |= item == ModItems.BLINK_RING;
+		}
+		if (amulet && player.hasStatusEffect(ModEffects.BLIGHT)) {
 			player.removeStatusEffect(ModEffects.BLIGHT);
 		}
-		if (!findArtifact(player, ModItems.AEGIS_HEART).isEmpty()) {
+		if (aegisHeart) {
 			passive(player, StatusEffects.RESISTANCE, 0);
 			passive(player, StatusEffects.ABSORPTION, 0);
 		}
-		if (!findArtifact(player, ModItems.BLINK_RING).isEmpty()) {
+		if (blinkRing) {
 			passive(player, StatusEffects.SPEED, 0);
 		}
 
+		// the set effects show their own glints around the wearer (drawn by the client)
 		if (armorPieces(player, ModArmorMaterials.AMETHYST) == 4) {
-			passive(player, ModEffects.RESONANCE, 0);
+			player.addStatusEffect(new StatusEffectInstance(ModEffects.RESONANCE, 60, 0, true, true, true));
 		}
 		if (armorPieces(player, ModArmorMaterials.PURIFIED) == 4) {
-			passive(player, ModEffects.WARD, 0);
+			player.addStatusEffect(new StatusEffectInstance(ModEffects.WARD, 60, 0, true, true, true));
 		}
 	}
 
@@ -258,8 +272,10 @@ public class ArtifactEvents {
 			Vec3d away = e.getPos().subtract(center).normalize().multiply(1.6).add(0, 0.5, 0);
 			Fx.push(e, away);
 		}
-		Fx.particles(world, ModParticles.CRYSTAL_SPARK, center.add(0, 1, 0), 120, 3.0, 0.3);
-		Fx.particles(world, ParticleTypes.TOTEM_OF_UNDYING, center.add(0, 1, 0), 80, 1.0, 0.5);
+		Fx.particles(world, ModParticles.CRYSTAL_SPARK, center.add(0, 1, 0), 60, 3.0, 0.3);
+		Fx.particles(world, ParticleTypes.TOTEM_OF_UNDYING, center.add(0, 1, 0), 40, 1.0, 0.5);
+		VisualFx.flash(world, center.add(0, 1, 0), 3.0f, 10, BeamEffectEntity.AMETHYST);
+		VisualFx.burst(world, center.add(0, 0.1, 0), 0.6f, 0.75f, 1.0f, 11, BeamEffectEntity.AMETHYST);
 		Fx.sound(world, player, SoundEvents.ITEM_TOTEM_USE, 1.0f, 1.0f);
 		Fx.sound(world, player, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 2.0f, 0.5f);
 		return false;

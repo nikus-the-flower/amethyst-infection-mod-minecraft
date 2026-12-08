@@ -1,6 +1,7 @@
 package com.amethystmod.entity;
 
 import com.amethystmod.ModParticles;
+import com.amethystmod.VisualFx;
 import com.amethystmod.block.CrystalColor;
 import com.amethystmod.block.ModBlocks;
 import com.amethystmod.item.Fx;
@@ -396,9 +397,10 @@ public class HeartEntity extends BossMob {
 				spawnPylons(world, players.size());
 			}
 			List<HeartCrystalEntity> pylons = pylons(world);
-			if (age % 12 == 0) {
+			if (age % 20 == 0) {
+				// the client draws each pylon's beam into the Heart; it only needs to know which Heart
 				for (HeartCrystalEntity pylon : pylons) {
-					BossFx.beam(world, this, pylon.getPos().add(0, 2.4, 0), core(), true);
+					pylon.link(this);
 				}
 			}
 			if (pylons.isEmpty() && transition == 0) {
@@ -432,22 +434,45 @@ public class HeartEntity extends BossMob {
 		}
 	}
 
-	private void ambience(ServerWorld world) {
+	@Override
+	public void tick() {
+		super.tick();
+		if (getWorld().isClient) {
+			clientAmbience();
+		}
+	}
+
+	/** Glints around the core and flares over the open weak points: drawn by the client, no packets. */
+	private void clientAmbience() {
+		World world = getWorld();
 		Vec3d core = core();
 		int stage = getStage();
 		if (age % 8 == 0) {
-			world.spawnParticles(ModParticles.CRYSTAL_SPARK, core.x, core.y, core.z, 1 + stage / 2, 4.0, 3.5, 4.0, 0.02);
+			for (int i = 0; i < 1 + stage / 2; i++) {
+				world.addParticle(ModParticles.CRYSTAL_SPARK, core.x + random.nextGaussian() * 4.0, core.y + random.nextGaussian() * 3.5,
+						core.z + random.nextGaussian() * 4.0, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
+			}
 		}
 		if (isOpen() && age % 5 == 0) {
 			if (stage <= 1) {
 				for (double[] node : NODES) {
-					world.spawnParticles(ModParticles.PRISM_FLARE, getX() + node[0], getY() + node[1] + 0.6, getZ() + node[2], 1, 0.3, 0.3, 0.3, 0.01);
+					flare(world, getX() + node[0], getY() + node[1] + 0.6, getZ() + node[2]);
 				}
 			}
-			for (Vec3d point : weakPoints()) {
-				world.spawnParticles(ModParticles.PRISM_FLARE, point.x, point.y, point.z, 1, 0.3, 0.3, 0.3, 0.01);
+			for (double[] w : WEAK[stage]) {
+				flare(world, getX() + w[0], getY() + w[1], getZ() + w[2]);
 			}
 		}
+	}
+
+	private void flare(World world, double x, double y, double z) {
+		world.addParticle(ModParticles.PRISM_FLARE, x + random.nextGaussian() * 0.3, y + random.nextGaussian() * 0.3, z + random.nextGaussian() * 0.3,
+				random.nextGaussian() * 0.01, random.nextGaussian() * 0.01, random.nextGaussian() * 0.01);
+	}
+
+	private void ambience(ServerWorld world) {
+		Vec3d core = core();
+		int stage = getStage();
 		int beat = Math.max(12, 44 - stage * 8);
 		if (age % beat == 0) {
 			world.playSound(null, core.x, core.y, core.z, SoundEvents.ENTITY_WARDEN_HEARTBEAT, getSoundCategory(), 4.0f, 0.5f + stage * 0.08f);
@@ -536,8 +561,13 @@ public class HeartEntity extends BossMob {
 			Fx.particles(world, ModParticles.PRISM_FLARE, core(), 4 + elapsed / 15, 3.0, 0.3);
 		}
 		if (dying == 0) {
-			Fx.particles(world, ModParticles.WARD_MOTE, core(), 200, 6.0, 0.6);
-			Fx.particles(world, ParticleTypes.EXPLOSION_EMITTER, core(), 3, 3.0, 0.0);
+			// one bright flash and two shock rings instead of hundreds of particles in a single tick
+			Vec3d core = core();
+			Fx.particles(world, ModParticles.WARD_MOTE, core, 80, 6.0, 0.6);
+			Fx.particles(world, ParticleTypes.EXPLOSION_EMITTER, core, 1, 0.0, 0.0);
+			VisualFx.flash(world, core, 11.0f, 18, BeamEffectEntity.PURE);
+			VisualFx.burst(world, center().add(0, 0.2, 0), 2.0f, 1.4f, 1.6f, 22, BeamEffectEntity.PURE);
+			VisualFx.burst(world, center().add(0, 0.2, 0), 1.0f, 0.9f, 1.0f, 26, BeamEffectEntity.AMETHYST);
 			Cutscenes.shake(world, center(), 70, 5.0f, 30);
 			super.damage(world.getDamageSources().genericKill(), Float.MAX_VALUE);
 		}
@@ -564,7 +594,9 @@ public class HeartEntity extends BossMob {
 			pylon.setHealth((float) health);
 			pylon.setPersistent();
 			world.spawnEntity(pylon);
+			pylon.link(this);
 			BossFx.spike(world, pylon.getPos(), 1.2f, 24);
+			VisualFx.link(world, pylon.getPos().add(0, 2.4, 0), core(), 0.5f, 14, BeamEffectEntity.AMETHYST);
 		}
 		broadcast(world, "message.amethystmod.heart.awake");
 	}
@@ -897,6 +929,19 @@ public class HeartEntity extends BossMob {
 		return true;
 	}
 
+	private List<LivingEntity> foesCache = List.of();
+	private int foesAge = -1;
+
+	/** Everything the Heart can hurt on its arena, looked up once a tick for all the bricks running. */
+	List<LivingEntity> arenaFoes(ServerWorld world) {
+		if (foesAge != age) {
+			foesAge = age;
+			foesCache = world.getEntitiesByClass(LivingEntity.class, new Box(center(), center()).expand(ARENA + 4, 12, ARENA + 4),
+					BossFx.foesOf(this));
+		}
+		return foesCache;
+	}
+
 	void hurt(ServerWorld world, LivingEntity target, float damage) {
 		target.damage(world.getDamageSources().indirectMagic(this, this), damage);
 		AmethystMob.infect(target, 160);
@@ -1136,23 +1181,18 @@ public class HeartEntity extends BossMob {
 	private void sectors(ServerWorld world, List<ServerPlayerEntity> players) {
 		Vec3d c = center();
 		if (t == 1) {
+			// each slice of the floor glows: hot pink where the crystals will burst, pale where it is safe
 			for (int s = 0; s < 6; s++) {
-				if (!dangerous[s]) {
-					continue;
-				}
-				double mid = baseAngle + (s + 0.5) * Math.PI / 3;
-				for (double r = 8; r < ARENA; r += 8) {
-					BossFx.marker(world, c.add(Math.cos(mid) * r, 0, Math.sin(mid) * r), 2.2 + r / 10, 44);
-				}
+				VisualFx.sector(world, c, baseAngle + s * Math.PI / 3, Math.PI / 3, 3.5f, (float) ARENA, 44,
+						dangerous[s] ? BeamEffectEntity.HOT : BeamEffectEntity.PURE);
 			}
 		}
 		if (t < 44 && t % 6 == 0) {
+			// sparks rising from the dangerous slices, more of them as the moment nears
 			for (int s = 0; s < 6; s++) {
-				for (int i = 0; i < 6; i++) {
-					double a = baseAngle + (s + random.nextDouble()) * Math.PI / 3;
-					double r = 4 + random.nextDouble() * (ARENA - 4);
-					world.spawnParticles(dangerous[s] ? ModParticles.PRISM_FLARE : ModParticles.WARD_MOTE,
-							c.x + Math.cos(a) * r, c.y + 0.2, c.z + Math.sin(a) * r, 1, 0, 0.05, 0, 0);
+				if (dangerous[s]) {
+					VisualFx.disc(world, ModParticles.PRISM_FLARE, c.add(0, 0.2, 0), 4, ARENA, 3 + t / 10, 0.06,
+							baseAngle + s * Math.PI / 3, Math.PI / 3);
 				}
 			}
 		}
@@ -1202,13 +1242,13 @@ public class HeartEntity extends BossMob {
 				}
 			}
 			if (t % 2 == 0) {
-				double a = random.nextDouble() * Math.PI * 2;
-				Vec3d from = c.add(Math.cos(a) * 20, 1 + random.nextDouble() * 3, Math.sin(a) * 20);
-				Fx.shoot(world, ModParticles.PRISM_FLARE, from, c.add(0, 2, 0).subtract(from).normalize(), 0.9);
+				VisualFx.converge(world, ModParticles.PRISM_FLARE, c.add(0, 2, 0), 20, 2, 0.9, 0.15);
 			}
 		}
 		if (t == 40) {
 			BossFx.spikeRing(world, c, 7, 10, 1.5f);
+			VisualFx.flash(world, c.add(0, 2, 0), 8.5f, 10, BeamEffectEntity.HOT);
+			VisualFx.burst(world, c.add(0, 0.1, 0), 1.0f, 0.9f, 1.0f, 10, BeamEffectEntity.HOT);
 			for (ServerPlayerEntity p : players) {
 				Vec3d away = p.getPos().subtract(c).multiply(1, 0, 1);
 				if (away.length() <= 8.5) {
@@ -1228,11 +1268,11 @@ public class HeartEntity extends BossMob {
 	private void flash(ServerWorld world, List<ServerPlayerEntity> players) {
 		Vec3d core = core();
 		if (t < 30 && t % 3 == 0) {
-			Vec3d from = core.add(random.nextGaussian() * 6, random.nextGaussian() * 6, random.nextGaussian() * 6);
-			Fx.shoot(world, ModParticles.WARD_MOTE, from, core.subtract(from).normalize(), 0.5);
+			VisualFx.converge(world, ModParticles.WARD_MOTE, core, 9, 2, 0.5, 1.0);
 		}
 		if (t == 30) {
-			Fx.particles(world, ModParticles.WARD_MOTE, core, 80, 8.0, 0.6);
+			Fx.particles(world, ModParticles.WARD_MOTE, core, 40, 8.0, 0.6);
+			VisualFx.flash(world, core, 10.0f, 12, BeamEffectEntity.PURE);
 			Fx.sound(world, this, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 3.0f, 1.8f);
 			for (ServerPlayerEntity p : players) {
 				Vec3d toHeart = core.subtract(p.getEyePos()).normalize();
@@ -1280,7 +1320,9 @@ public class HeartEntity extends BossMob {
 				Vec3d away = p.getPos().subtract(center()).multiply(1, 0, 1);
 				Fx.push(p, (away.lengthSquared() < 0.01 ? new Vec3d(1, 0, 0) : away.normalize()).multiply(2.0).add(0, 0.8, 0));
 			}
-			Fx.particles(world, ParticleTypes.EXPLOSION_EMITTER, core(), 3, 6.0, 0.0);
+			Fx.particles(world, ParticleTypes.EXPLOSION_EMITTER, core(), 2, 6.0, 0.0);
+			VisualFx.flash(world, core(), 14.0f, 16, BeamEffectEntity.HOT);
+			VisualFx.burst(world, center().add(0, 0.2, 0), 2.0f, 1.6f, 1.8f, 20, BeamEffectEntity.HOT);
 			Cutscenes.shake(world, center(), 60, 4.0f, 25);
 			Fx.sound(world, this, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 6.0f, 0.4f);
 			heal(getMaxHealth() * 0.12f);
@@ -1298,7 +1340,7 @@ public class HeartEntity extends BossMob {
 			return;
 		}
 		Vec3d core = core();
-		Fx.particles(world, ModParticles.PRISM_FLARE, core, 120, 5.0, 0.6);
+		Fx.particles(world, ModParticles.PRISM_FLARE, core, 50, 5.0, 0.6);
 		Fx.sound(world, this, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 6.0f, 0.5f);
 		Fx.sound(world, this, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 6.0f, 0.3f);
 		BossFx.spikeRing(world, center(), 12, 14, 2.0f);

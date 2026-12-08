@@ -60,7 +60,7 @@ public class InfectionSpread {
 	/** Is this block already the infection (infected ground, wood, leaves or one of its crystals)? */
 	public static boolean isInfected(BlockState state) {
 		Block block = state.getBlock();
-		return block instanceof InfectedBlock || block instanceof InfectedLogBlock || ModBlocks.CRYSTALS.contains(block);
+		return block instanceof InfectedBlock || block instanceof InfectedLogBlock || ModBlocks.isCrystal(block);
 	}
 
 	/** The original block an infected block came from, or null if the block is not infected. */
@@ -99,7 +99,7 @@ public class InfectionSpread {
 			BlockState clean = cleanse(state);
 			if (clean != null) {
 				world.setBlockState(pos, clean);
-			} else if (ModBlocks.CRYSTALS.contains(state.getBlock())) {
+			} else if (ModBlocks.isCrystal(state.getBlock())) {
 				world.breakBlock(pos, true);
 			}
 		}

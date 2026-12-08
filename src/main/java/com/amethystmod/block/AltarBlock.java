@@ -64,10 +64,10 @@ public class AltarBlock extends BlockWithEntity {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-		if (!center || world.isClient) {
+		if (!center) {
 			return null;
 		}
-		return validateTicker(type, ModBlockEntities.PURIFICATION_ALTAR, AltarBlockEntity::serverTick);
+		return validateTicker(type, ModBlockEntities.PURIFICATION_ALTAR, world.isClient ? AltarBlockEntity::clientTick : AltarBlockEntity::serverTick);
 	}
 
 	private static void say(PlayerEntity player, String key) {

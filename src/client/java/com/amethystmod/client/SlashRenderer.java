@@ -21,6 +21,10 @@ public class SlashRenderer extends EntityRenderer<SlashEntity> {
 
 	@Override
 	public void render(SlashEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+		// a trail of light: no shadow in a shader pack's shadow map
+		if (ShaderCompat.shadowPass()) {
+			return;
+		}
 		float time = entity.age + tickDelta;
 		float fade = MathHelper.clamp(Math.min(time / 2.0f, (SlashEntity.LIFE - time) / 5.0f), 0, 1);
 		float size = entity.getSize() * (0.8f + 0.2f * Math.min(1.0f, time / 4.0f));

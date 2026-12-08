@@ -69,8 +69,9 @@ final class HeartBricks {
 
 		/** Hurts every foe within {@code radius} of {@code at} (each at most once per {@code every} ticks). */
 		protected void hitAround(ServerWorld world, Vec3d at, double radius, float damage, double up, int every) {
-			for (LivingEntity e : Fx.around(world, at, radius, BossFx.foesOf(heart))) {
-				if (canHit(e, every)) {
+			// the foes on the arena are looked up once a tick by the Heart; here only the distance is checked
+			for (LivingEntity e : heart.arenaFoes(world)) {
+				if (e.isAlive() && Fx.distanceSq(e.getBoundingBox(), at) <= radius * radius && canHit(e, every)) {
 					heart.hurt(world, e, damage);
 					Fx.push(e, new Vec3d(0, up, 0));
 				}
@@ -290,7 +291,7 @@ final class HeartBricks {
 				Vec3d at = falling.get(i);
 				if (landAt.get(i) == t) {
 					// the crystal starts falling now and lands FALL_TICKS later
-					CrystalEffectEntity.spawn(world, ModEntities.FALLING_CRYSTAL, at, 0.9f + random().nextFloat() * 0.3f, CrystalEffectEntity.FALL_TICKS + 14);
+					com.amethystmod.VisualFx.falling(world, at, 0.9f + random().nextFloat() * 0.3f, CrystalEffectEntity.FALL_TICKS + 14);
 				} else if (landAt.get(i) + CrystalEffectEntity.FALL_TICKS <= t) {
 					hitAround(world, at, RADIUS, 8.0f + 2 * stage(), 0.5, 8);
 					falling.remove(i);
@@ -327,8 +328,7 @@ final class HeartBricks {
 			Vec3d core = heart.core();
 			if (t <= CHARGE) {
 				if (t % 3 == 0) {
-					Vec3d from = core.add(random().nextGaussian() * 7, random().nextGaussian() * 4, random().nextGaussian() * 7);
-					Fx.shoot(world, com.amethystmod.ModParticles.PRISM_FLARE, from, core.subtract(from).normalize(), 0.7);
+					com.amethystmod.VisualFx.converge(world, com.amethystmod.ModParticles.PRISM_FLARE, core, 9, 2, 0.7, 0.6);
 				}
 				if (t == 1) {
 					Fx.sound(world, heart, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, 4.0f, 0.9f);

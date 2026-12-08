@@ -45,11 +45,12 @@ public class CrystalShardEntity extends ThrownItemEntity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (getWorld() instanceof ServerWorld world) {
-			world.spawnParticles(ModParticles.CRYSTAL_SPARK, getX(), getY(), getZ(), 1, 0.05, 0.05, 0.05, 0.0);
-			if (age > 100) {
-				discard();
-			}
+		if (getWorld().isClient) {
+			// the glinting trail is drawn by the client (a volley of shards used to send a packet per shard per tick)
+			getWorld().addParticle(ModParticles.CRYSTAL_SPARK, getX() + random.nextGaussian() * 0.05, getY() + random.nextGaussian() * 0.05,
+					getZ() + random.nextGaussian() * 0.05, 0, 0, 0);
+		} else if (age > 100) {
+			discard();
 		}
 	}
 

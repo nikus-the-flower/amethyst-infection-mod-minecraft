@@ -25,6 +25,12 @@ public class ModBlocks {
 	public static final List<Block> ALL = new ArrayList<>();
 	/** Every crystal of every color and stage (rendered with the cutout layer). */
 	public static final List<Block> CRYSTALS = new ArrayList<>();
+	/** The same crystals, for a quick "is this one of them" (a list would be searched one by one). */
+	private static final java.util.Set<Block> CRYSTAL_SET = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+	public static boolean isCrystal(Block block) {
+		return CRYSTAL_SET.contains(block);
+	}
 
 	private static final Map<CrystalColor, Block[]> CRYSTAL_STAGES = new EnumMap<>(CrystalColor.class);
 
@@ -149,6 +155,7 @@ public class ModBlocks {
 	private static Block registerCrystal(String name, Block block) {
 		Block registered = register(name, block);
 		CRYSTALS.add(registered);
+		CRYSTAL_SET.add(registered);
 		return registered;
 	}
 

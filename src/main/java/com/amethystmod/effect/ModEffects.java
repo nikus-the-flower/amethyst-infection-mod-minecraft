@@ -38,7 +38,8 @@ public class ModEffects {
 
 	private static class Resonance extends StatusEffect {
 		Resonance() {
-			super(StatusEffectCategory.BENEFICIAL, 0xB57BFF);
+			// its swirl is crystal glints, drawn by the client around anyone who has it
+			super(StatusEffectCategory.BENEFICIAL, 0xB57BFF, ModParticles.CRYSTAL_SPARK);
 			addAttributeModifier(EntityAttributes.GENERIC_ATTACK_DAMAGE, id("resonance_damage"), 2.0,
 					EntityAttributeModifier.Operation.ADD_VALUE);
 			addAttributeModifier(EntityAttributes.GENERIC_ATTACK_SPEED, id("resonance_speed"), 0.15,
@@ -47,24 +48,11 @@ public class ModEffects {
 					EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		}
 
-		@Override
-		public boolean canApplyUpdateEffect(int duration, int amplifier) {
-			return duration % 10 == 0;
-		}
-
-		@Override
-		public boolean applyUpdateEffect(LivingEntity entity, int amplifier) {
-			if (entity.getWorld() instanceof ServerWorld world) {
-				Vec3d p = entity.getPos().add(0, entity.getHeight() * 0.5, 0);
-				world.spawnParticles(ModParticles.CRYSTAL_SPARK, p.x, p.y, p.z, 1, 0.5, 0.7, 0.5, 0.01);
-			}
-			return true;
-		}
 	}
 
 	private static class Ward extends StatusEffect {
 		Ward() {
-			super(StatusEffectCategory.BENEFICIAL, 0xC9F2FF);
+			super(StatusEffectCategory.BENEFICIAL, 0xC9F2FF, ModParticles.WARD_MOTE);
 			addAttributeModifier(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, id("ward_knockback"), 0.4,
 					EntityAttributeModifier.Operation.ADD_VALUE);
 			addAttributeModifier(EntityAttributes.GENERIC_ARMOR_TOUGHNESS, id("ward_toughness"), 2.0,
@@ -94,7 +82,8 @@ public class ModEffects {
 
 	private static class Blight extends StatusEffect {
 		Blight() {
-			super(StatusEffectCategory.HARMFUL, 0x7A2BC8);
+			// the swirl of the blight is its dark spores (drawn by the client instead of the plain potion swirl)
+			super(StatusEffectCategory.HARMFUL, 0x7A2BC8, ModParticles.BLIGHT_SPORE);
 			addAttributeModifier(EntityAttributes.GENERIC_MOVEMENT_SPEED, id("blight_slow"), -0.15,
 					EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 			addAttributeModifier(EntityAttributes.GENERIC_ATTACK_SPEED, id("blight_weak"), -0.1,
@@ -117,8 +106,6 @@ public class ModEffects {
 				if (entity.getHealth() > 6.0f) {
 					entity.damage(source, 1.0f + amplifier);
 				}
-				Vec3d p = entity.getPos().add(0, entity.getHeight() * 0.5, 0);
-				world.spawnParticles(ModParticles.BLIGHT_SPORE, p.x, p.y, p.z, 4, 0.3, 0.5, 0.3, 0.02);
 			}
 			return true;
 		}

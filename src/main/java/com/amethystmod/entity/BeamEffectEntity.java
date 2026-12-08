@@ -21,7 +21,13 @@ import net.minecraft.world.World;
  * <li>RING: a glowing wall in a circle that grows from this point after a delay; jump over it.</li>
  * <li>WHIRL: crescent slashes of light circling an entity (a spear whirl).</li>
  * <li>DOME: a see-through sphere of light around an entity (a shield).</li>
+ * <li>ARC: a crackling bolt of lightning toward (yaw, pitch); client only.</li>
+ * <li>SECTOR: a glowing slice of the floor, from ANGLE turning SPEED radians; client only.</li>
+ * <li>LINK: a straight beam that fades away; client only.</li>
+ * <li>FLASH: a sphere of light that swells and fades; client only.</li>
  * </ul>
+ * Purely visual shapes are made on the client only ({@link #local}, asked for by {@code VisualFx}); the
+ * shapes the server checks hits against are real entities, so both sides agree where they are.
  * WHIRL and DOME follow their owner entity on the client, so they stay on it smoothly.
  * Swept and ring shapes are computed from the entity's age on both sides, so they move smoothly
  * and the server checks hits against the very same shape. No hitbox, no physics, not saved.
@@ -33,9 +39,19 @@ public class BeamEffectEntity extends Entity {
 	public static final int RING = 3;
 	public static final int WHIRL = 4;
 	public static final int DOME = 5;
-	/** Colours: the violet of the Amethyst, or the white-blue of purified crystal. */
+	public static final int ARC = 6;
+	public static final int SECTOR = 7;
+	public static final int LINK = 8;
+	public static final int FLASH = 9;
+	/** Colours: the violet of the Amethyst, the white-blue of purified crystal, ice, lightning, fire, and danger. */
 	public static final int AMETHYST = 0;
 	public static final int PURE = 1;
+	public static final int FROST = 2;
+	public static final int STORM = 3;
+	public static final int FLAME = 4;
+	public static final int HOT = 5;
+	/** A life of FOREVER keeps the effect until it is discarded (or its owner is gone). */
+	public static final int FOREVER = -1;
 
 	private static final TrackedData<Integer> MODE = DataTracker.registerData(BeamEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> LIFE = DataTracker.registerData(BeamEffectEntity.class, TrackedDataHandlerRegistry.INTEGER);
@@ -51,6 +67,8 @@ public class BeamEffectEntity extends Entity {
 	/** Last tick's direction, for smooth drawing of aimed beams. */
 	public float prevAngle;
 	public float prevPitch;
+	/** Made by the client alone (it ends itself; a server effect waits for the server to remove it). */
+	private boolean local;
 
 	public BeamEffectEntity(EntityType<?> type, World world) {
 		super(type, world);
@@ -62,6 +80,19 @@ public class BeamEffectEntity extends Entity {
 		if (e == null) {
 			return null;
 		}
+		e.refreshPositionAndAngles(pos.x, pos.y, pos.z, 0, 0);
+		e.dataTracker.set(MODE, mode);
+		e.dataTracker.set(LIFE, life);
+		return e;
+	}
+
+	/** A client-only effect: the caller sets it up with the setters and adds it to the client world. */
+	public static BeamEffectEntity local(World world, Vec3d pos, int mode, int life) {
+		BeamEffectEntity e = ModEntities.BEAM_EFFECT.create(world);
+		if (e == null) {
+			return null;
+		}
+		e.local = true;
 		e.refreshPositionAndAngles(pos.x, pos.y, pos.z, 0, 0);
 		e.dataTracker.set(MODE, mode);
 		e.dataTracker.set(LIFE, life);
@@ -141,15 +172,6 @@ public class BeamEffectEntity extends Entity {
 		return e;
 	}
 
-	/** A small fast ring (a burst), in a colour. */
-	public static BeamEffectEntity burst(ServerWorld world, Vec3d center, float start, float speed, float height, int life, int color) {
-		BeamEffectEntity e = ring(world, center, start, speed, height, 0, life);
-		if (e != null) {
-			e.dataTracker.set(COLOR, color);
-		}
-		return e;
-	}
-
 	/** Lives {@code ticks} more ticks from now. */
 	public void keepAlive(int ticks) {
 		dataTracker.set(LIFE, age + ticks);
@@ -189,6 +211,47 @@ public class BeamEffectEntity extends Entity {
 
 	public void setLife(int life) {
 		dataTracker.set(LIFE, life);
+	}
+
+	public void setWidth(float width) {
+		dataTracker.set(WIDTH, width);
+	}
+
+	public void setAngle(float angle) {
+		dataTracker.set(ANGLE, angle);
+	}
+
+	/** For a sweep: where it starts; for an aimed beam: its pitch. */
+	public void setPitch(float pitch) {
+		dataTracker.set(PITCH, pitch);
+	}
+
+	public void setSpeed(float speed) {
+		dataTracker.set(SPEED, speed);
+	}
+
+	public void setDelay(int delay) {
+		dataTracker.set(DELAY, delay);
+	}
+
+	public void setColor(int color) {
+		dataTracker.set(COLOR, color);
+	}
+
+	/** Starts drawing the beam from where it points now (no swing from the default direction). */
+	public void settle() {
+		prevAngle = getAngle();
+		prevPitch = getBeamPitch();
+	}
+
+	public boolean isLocal() {
+		return local;
+	}
+
+	/** 0..1: how far through its life (0 for an effect that lasts until removed). */
+	public float progress(float tickDelta) {
+		int life = getLife();
+		return life <= 0 ? 0.0f : MathHelper.clamp((age + tickDelta) / life, 0.0f, 1.0f);
 	}
 
 	public int getMode() {
@@ -273,12 +336,12 @@ public class BeamEffectEntity extends Entity {
 			Entity owner = getWorld().getEntityById(getOwnerId());
 			if (owner != null) {
 				setPosition(owner.getPos());
-			} else if (!getWorld().isClient) {
+			} else if (!getWorld().isClient || local) {
 				discard();
 				return;
 			}
 		}
-		if (!getWorld().isClient && age >= getLife()) {
+		if ((!getWorld().isClient || local) && getLife() != FOREVER && age >= getLife()) {
 			discard();
 		}
 	}

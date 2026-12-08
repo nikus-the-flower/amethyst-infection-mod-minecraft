@@ -219,7 +219,8 @@ public class InfectionCoreEntity extends AmethystMob {
 				Fx.particles(world, ModParticles.WARD_MOTE, at, 18, 0.9, 0.15);
 				Fx.sound(world, this, SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK, 1.4f, 1.5f);
 				if (barrier <= 0) {
-					BeamEffectEntity.burst(world, at, 0.6f, 0.45f, 0.8f, 18, BeamEffectEntity.PURE);
+					com.amethystmod.VisualFx.burst(world, at, 0.6f, 0.45f, 0.8f, 18, BeamEffectEntity.PURE);
+					com.amethystmod.VisualFx.flash(world, at, 2.8f, 8, BeamEffectEntity.PURE);
 					Fx.sound(world, this, SoundEvents.BLOCK_GLASS_BREAK, 2.0f, 0.6f);
 					if (dome != null) {
 						dome.discard();
@@ -276,11 +277,34 @@ public class InfectionCoreEntity extends AmethystMob {
 		Vec3d at = getPos().add(0, getHeight() * 0.5, 0);
 		Fx.particles(world, ModParticles.PRISM_FLARE, at, (int) (50 * strength), 0.4 + getPhase() * 0.3, 0.3);
 		Fx.particles(world, ParticleTypes.EXPLOSION, at, 1, 0.0, 0.0);
-		BeamEffectEntity.burst(world, at, 0.5f, 0.4f, 0.8f, 20, BeamEffectEntity.AMETHYST);
+		com.amethystmod.VisualFx.burst(world, at, 0.5f, 0.4f, 0.8f, 20, BeamEffectEntity.AMETHYST);
 		Fx.sound(world, this, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 2.5f, 0.5f);
 	}
 
 	// ---- life ----------------------------------------------------------------------------------
+
+	@Override
+	public void tick() {
+		super.tick();
+		// glints over a living core, ash over a dying one: drawn by the client for every loaded core, no packets
+		if (getWorld().isClient && age % 10 == 0) {
+			World world = getWorld();
+			double y = getY() + getHeight() * 0.8;
+			if (isDying()) {
+				for (int i = 0; i < 6; i++) {
+					world.addParticle(ParticleTypes.ASH, getX() + random.nextGaussian() * 0.5, y + random.nextGaussian() * 0.6,
+							getZ() + random.nextGaussian() * 0.5, 0, 0, 0);
+				}
+			} else {
+				int phase = getPhase();
+				for (int i = 0; i < phase * 2; i++) {
+					world.addParticle(ModParticles.CRYSTAL_SPARK, getX() + random.nextGaussian() * 0.4 * phase,
+							y + random.nextGaussian() * 0.5 * phase, getZ() + random.nextGaussian() * 0.4 * phase,
+							random.nextGaussian() * 0.02, random.nextGaussian() * 0.02, random.nextGaussian() * 0.02);
+				}
+			}
+		}
+	}
 
 	@Override
 	protected void mobTick() {
@@ -300,14 +324,6 @@ public class InfectionCoreEntity extends AmethystMob {
 			return;
 		}
 		int phase = getPhase();
-		if (age % 10 == 0) {
-			Vec3d top = getPos().add(0, getHeight() * 0.8, 0);
-			if (isDying()) {
-				world.spawnParticles(ParticleTypes.ASH, top.x, top.y, top.z, 6, 0.5, 0.6, 0.5, 0.01);
-			} else {
-				world.spawnParticles(ModParticles.CRYSTAL_SPARK, top.x, top.y, top.z, phase * 2, 0.4 * phase, 0.5 * phase, 0.4 * phase, 0.02);
-			}
-		}
 		if (age % 10 == 0) {
 			updateBar();
 		}
@@ -348,7 +364,7 @@ public class InfectionCoreEntity extends AmethystMob {
 			applyPhase(phase, grew);
 			if (grew) {
 				Vec3d at = getPos().add(0, 1, 0);
-				BeamEffectEntity.burst(world, at, 0.5f, 0.35f, 0.6f, 22, BeamEffectEntity.AMETHYST);
+				com.amethystmod.VisualFx.burst(world, at, 0.5f, 0.35f, 0.6f, 22, BeamEffectEntity.AMETHYST);
 				Fx.particles(world, ModParticles.PRISM_FLARE, at, 40, 1.0, 0.2);
 				Fx.sound(world, this, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 3.0f, 0.6f);
 			}
@@ -404,8 +420,6 @@ public class InfectionCoreEntity extends AmethystMob {
 		if (eruptAt != null && --eruptTimer <= 0) {
 			BossFx.erupt(world, this, eruptAt, 2.2, 7.0f);
 			eruptAt = null;
-		} else if (eruptAt != null) {
-			BossFx.telegraph(world, eruptAt, 2.2, 1.0f - eruptTimer / 24.0f);
 		}
 		if (--attackTimer > 0) {
 			return;

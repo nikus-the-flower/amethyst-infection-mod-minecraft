@@ -28,6 +28,9 @@ import java.util.UUID;
  * </ul>
  */
 public class HeartCrystalEntity extends AmethystMob {
+	/** The Heart a pylon feeds (its entity id, or -1): the client draws a beam of energy to it. */
+	private static final net.minecraft.entity.data.TrackedData<Integer> LINK = net.minecraft.entity.data.DataTracker.registerData(
+			HeartCrystalEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.INTEGER);
 	private int shootCooldown = 40;
 	private UUID orbitHeart;
 	private float orbitAngle;
@@ -53,6 +56,25 @@ public class HeartCrystalEntity extends AmethystMob {
 				.add(EntityAttributes.GENERIC_MAX_HEALTH, 2)
 				.add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 1.0)
 				.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.0);
+	}
+
+	@Override
+	protected void initDataTracker(net.minecraft.entity.data.DataTracker.Builder builder) {
+		super.initDataTracker(builder);
+		builder.add(LINK, -1);
+	}
+
+	/** The entity id of the Heart this pylon shields, or -1. */
+	public int getLink() {
+		return dataTracker.get(LINK);
+	}
+
+	/** Shows the energy flowing from this pylon into {@code heart} (null: none). */
+	public void link(HeartEntity heart) {
+		int id = heart == null ? -1 : heart.getId();
+		if (getLink() != id) {
+			dataTracker.set(LINK, id);
+		}
 	}
 
 	public boolean isPylon() {
@@ -108,6 +130,17 @@ public class HeartCrystalEntity extends AmethystMob {
 	}
 
 	@Override
+	public void tick() {
+		super.tick();
+		// glints drift off the crystal: drawn by the client itself (no packets, follows the particle setting)
+		if (getWorld().isClient && age % 4 == 0) {
+			getWorld().addParticle(isPylon() ? ModParticles.CRYSTAL_SPARK : ModParticles.PRISM_FLARE,
+					getX() + random.nextGaussian() * 0.4, getY() + getHeight() * 0.6 + random.nextGaussian() * 0.6,
+					getZ() + random.nextGaussian() * 0.4, random.nextGaussian() * 0.01, random.nextGaussian() * 0.01, random.nextGaussian() * 0.01);
+		}
+	}
+
+	@Override
 	protected void mobTick() {
 		super.mobTick();
 		if (!(getWorld() instanceof ServerWorld world)) {
@@ -124,10 +157,6 @@ public class HeartCrystalEntity extends AmethystMob {
 				discard();
 				return;
 			}
-		}
-		if (age % 4 == 0) {
-			world.spawnParticles(isPylon() ? ModParticles.CRYSTAL_SPARK : ModParticles.PRISM_FLARE,
-					getX(), getY() + getHeight() * 0.6, getZ(), 1, 0.4, 0.6, 0.4, 0.01);
 		}
 		if (--shootCooldown > 0) {
 			return;
@@ -151,7 +180,12 @@ public class HeartCrystalEntity extends AmethystMob {
 	public void onDeath(DamageSource source) {
 		super.onDeath(source);
 		if (getWorld() instanceof ServerWorld world) {
-			Fx.particles(world, ModParticles.PRISM_FLARE, getPos().add(0, 1, 0), 40, 0.8, 0.3);
+			Vec3d at = getPos().add(0, 1, 0);
+			Fx.particles(world, ModParticles.PRISM_FLARE, at, 24, 0.8, 0.3);
+			com.amethystmod.VisualFx.burst(world, at, 0.4f, 0.4f, 0.6f, 12, BeamEffectEntity.HOT);
+			if (isPylon()) {
+				com.amethystmod.VisualFx.flash(world, getPos().add(0, 2.0, 0), 2.6f, 10, BeamEffectEntity.AMETHYST);
+			}
 			Fx.particles(world, ParticleTypes.EXPLOSION, getPos().add(0, 1, 0), 1, 0.0, 0.0);
 			Fx.sound(world, this, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 2.0f, 0.5f);
 		}

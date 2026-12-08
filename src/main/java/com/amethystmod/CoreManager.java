@@ -1,6 +1,5 @@
 package com.amethystmod;
 
-import com.amethystmod.entity.CrystalEffectEntity;
 import com.amethystmod.entity.InfectionCoreEntity;
 import com.amethystmod.entity.ModEntities;
 import com.amethystmod.item.CrystalGeodeItem;
@@ -438,15 +437,15 @@ public final class CoreManager {
 		InfectionCoreEntity from = LIVE.get(parent.id);
 		if (from != null && !from.isRemoved()) {
 			Vec3d top = from.getPos().add(0, from.getHeight(), 0);
-			for (int i = 0; i < 12; i++) {
-				world.spawnParticles(ModParticles.PRISM_FLARE, top.x, top.y + i * 0.8, top.z, 2, 0.15, 0.2, 0.15, 0.01);
-			}
+			// a streak of light shooting up out of the core
+			VisualFx.link(world, top, top.add(0, 10, 0), 0.25f, 12, com.amethystmod.entity.BeamEffectEntity.AMETHYST);
+			VisualFx.line(world, ModParticles.PRISM_FLARE, top, top.add(0, 9.6, 0), 0.8, 2, 0.15, 0.01);
 			world.playSound(null, top.x, top.y, top.z, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.HOSTILE, 3.0f, 1.5f);
 		}
 		if (world.isChunkLoaded(ChunkPos.toLong(new BlockPos(child.x, 0, child.z)))) {
 			int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, child.x, child.z);
 			Vec3d at = new Vec3d(child.x + 0.5, y, child.z + 0.5);
-			CrystalEffectEntity.spawn(world, ModEntities.FALLING_CRYSTAL, at, 1.2f, 40);
+			VisualFx.falling(world, at, 1.2f, 40);
 			world.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_AMETHYST_CLUSTER_PLACE, SoundCategory.HOSTILE, 3.0f, 0.7f);
 		}
 	}
