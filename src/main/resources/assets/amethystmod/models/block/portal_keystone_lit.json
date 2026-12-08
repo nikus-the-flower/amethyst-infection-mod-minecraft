@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "amethystmod:block/portal_frame",
+    "bottom": "amethystmod:block/portal_frame",
+    "side": "amethystmod:block/portal_keystone_lit"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:ore",
+  "config": {
+    "size": 28,
+    "discard_chance_on_air_exposure": 0.0,
+    "targets": [
+      {
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "amethystmod:infected_stone"
+        },
+        "state": {
+          "Name": "amethystmod:crystallized_stone"
+        }
+      },
+      {
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "amethystmod:infected_deepslate"
+        },
+        "state": {
+          "Name": "amethystmod:crystallized_deepslate"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.6,
+  "downfall": 0.4,
+  "creature_spawn_probability": 0.02,
+  "effects": {
+    "sky_color": 8011712,
+    "fog_color": 4858480,
+    "water_color": 10510576,
+    "water_fog_color": 2756426,
+    "grass_color": 8935624,
+    "foliage_color": 8935624,
+    "particle": {
+      "options": {
+        "type": "amethystmod:crystal_spark"
+      },
+      "probability": 0.0045
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": "minecraft:block.amethyst_block.chime",
+      "tick_chance": 0.0111
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "amethystmod:amethyst_stalker",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "amethystmod:void_lurker",
+        "weight": 3,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "amethystmod:geode_colossus",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "amethystmod:shard_walker",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "amethystmod:crystal_weaver",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "creature": [],
+    "ambient": [],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "carvers": {
+    "air": []
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "amethystmod:brilliant_veins",
+      "amethystmod:crystallized_veins"
+    ],
+    [],
+    [],
+    [
+      "amethystmod:canyon_wall_crystals",
+      "amethystmod:crystals",
+      "amethystmod:sparse_spires"
+    ],
+    []
+  ]
+}

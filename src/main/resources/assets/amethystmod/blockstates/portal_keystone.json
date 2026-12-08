@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "amethystmod:block/portal_keystone"
+    },
+    "lit=true": {
+      "model": "amethystmod:block/portal_keystone_lit"
+    }
+  }
+}

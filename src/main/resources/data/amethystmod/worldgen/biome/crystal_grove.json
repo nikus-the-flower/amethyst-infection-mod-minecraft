@@ -1,0 +1,84 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.6,
+  "downfall": 0.4,
+  "creature_spawn_probability": 0.02,
+  "effects": {
+    "sky_color": 9064408,
+    "fog_color": 5975695,
+    "water_color": 11893759,
+    "water_fog_color": 2756426,
+    "grass_color": 10514656,
+    "foliage_color": 10514656,
+    "particle": {
+      "options": {
+        "type": "amethystmod:crystal_spark"
+      },
+      "probability": 0.0045
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": "minecraft:block.amethyst_block.chime",
+      "tick_chance": 0.0111
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "amethystmod:amethyst_stalker",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "amethystmod:crystal_weaver",
+        "weight": 3,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "amethystmod:celestial_drifter",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "creature": [],
+    "ambient": [],
+    "axolotls": [],
+    "underground_water_creature": [],
+    "water_creature": [],
+    "water_ambient": [],
+    "misc": []
+  },
+  "spawn_costs": {},
+  "carvers": {
+    "air": []
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "amethystmod:brilliant_veins",
+      "amethystmod:crystallized_veins"
+    ],
+    [],
+    [],
+    [
+      "amethystmod:grove_spires",
+      "amethystmod:crystals"
+    ],
+    [
+      "amethystmod:rare_floating_shards"
+    ]
+  ]
+}

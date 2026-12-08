@@ -1,0 +1,228 @@
+{
+  "type": "amethystmod:amethyst",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "amethystmod:amethyst",
+    "biome_source": {
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "amethystmod:shard_wastes",
+          "parameters": {
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              0.3,
+              1.0
+            ],
+            "weirdness": [
+              -1.0,
+              1.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "amethystmod:amethyst_canyons",
+          "parameters": {
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              1.0
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              -1.0,
+              0.3
+            ],
+            "weirdness": [
+              -0.07,
+              0.07
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "amethystmod:clear_amethyst_lakes",
+          "parameters": {
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              0.42,
+              1.0
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              -1.0,
+              0.3
+            ],
+            "weirdness": [
+              -1.0,
+              -0.07
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "amethystmod:crystal_grove",
+          "parameters": {
+            "temperature": [
+              0.05,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.42
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              -1.0,
+              0.3
+            ],
+            "weirdness": [
+              -1.0,
+              -0.07
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "amethystmod:amethyst_meadows",
+          "parameters": {
+            "temperature": [
+              -1.0,
+              0.05
+            ],
+            "humidity": [
+              -1.0,
+              0.42
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              -1.0,
+              0.3
+            ],
+            "weirdness": [
+              -1.0,
+              -0.07
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "amethystmod:clear_amethyst_lakes",
+          "parameters": {
+            "temperature": [
+              -1.0,
+              1.0
+            ],
+            "humidity": [
+              0.42,
+              1.0
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              -1.0,
+              0.3
+            ],
+            "weirdness": [
+              0.07,
+              1.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "amethystmod:crystal_grove",
+          "parameters": {
+            "temperature": [
+              0.05,
+              1.0
+            ],
+            "humidity": [
+              -1.0,
+              0.42
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              -1.0,
+              0.3
+            ],
+            "weirdness": [
+              0.07,
+              1.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        },
+        {
+          "biome": "amethystmod:amethyst_meadows",
+          "parameters": {
+            "temperature": [
+              -1.0,
+              0.05
+            ],
+            "humidity": [
+              -1.0,
+              0.42
+            ],
+            "continentalness": [
+              -1.0,
+              1.0
+            ],
+            "erosion": [
+              -1.0,
+              0.3
+            ],
+            "weirdness": [
+              0.07,
+              1.0
+            ],
+            "depth": 0.0,
+            "offset": 0.0
+          }
+        }
+      ]
+    }
+  }
+}

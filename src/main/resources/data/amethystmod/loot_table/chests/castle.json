@@ -1,0 +1,177 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 4,
+        "max": 8
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:amethyst_essence",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 4,
+                "max": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:resonant_shard",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:purified_amethyst",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_apple",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:enchanted_golden_apple",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.4
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:aegis_heart",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:amethyst_wings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:berserker_core",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:thunder_shard",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:crystal_totem",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:flame_brand",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:frost_edge",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:storm_blade",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:void_edge",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

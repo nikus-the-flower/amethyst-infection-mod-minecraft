@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "amethystmod:portal_frame",
+    "amethystmod:portal_keystone",
+    "amethystmod:amethyst_portal"
+  ]
+}

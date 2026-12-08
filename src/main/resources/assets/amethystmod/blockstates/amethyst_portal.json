@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "amethystmod:block/amethyst_portal_ns"
+    },
+    "axis=z": {
+      "model": "amethystmod:block/amethyst_portal_ew"
+    }
+  }
+}
