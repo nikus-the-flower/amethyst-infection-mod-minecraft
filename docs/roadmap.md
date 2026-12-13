@@ -32,7 +32,8 @@ confirmed.
 3. **Done.** Common systems
    (sections 1–6): purified apples, healing without apples, death in boss
    fights, Ametiriel weakening, building ban, reflection grace.
-4. Ametiriel balance (section 7).
+4. Ametiriel balance (section 7). Partly done: the changes after the first
+   playtest are in; next a second playtest and the balance table's gaps.
 5. Ruins and story: fixed places, the map and the scroll, Filan, the Centre and
    the palace with their loot, lore texts, the Amethyst Projection
    (sections 9, 10, 15).
@@ -88,6 +89,11 @@ Applies to the Ametiriel fights (tower and reflection) and the Heart.
   at the arrival point; the crack draws a player in only within 5 blocks and
   after 3 seconds, with a line from him ("time turns back"). Who falls to the
   Heart wakes outside the temple's south door.
+- **Done** (2026-12-13): when the last fighter in the temple falls, the Heart
+  starts over at once (full health, the shield crystals back), with a chat
+  line. Before, it reset only after the arena stood empty for 10 seconds, so a
+  player who came straight back found the same phase and health. See
+  section 17 for the other choice.
 
 ## 4. Ametiriel weakening
 
@@ -132,6 +138,23 @@ Shoot shards never hit. The crescent slash did 204 of the 470. After that the
 prism scepter's beam was cut again, to 1.5 every 4 ticks, and Amitariel got
 a 1.5 damage boost, a longer pause after the blink (18 ticks) and a narrower
 lunge (1.4 blocks) with its aim fixed 8 ticks before the dash.
+
+What the player said: raise his damage; after the blink there was no time to
+react even when you knew he had teleported; the lunge's hitbox was so wide that
+it could not be dodged on foot without a sword. All three are addressed above.
+
+Notes for the next round:
+
+- The playtest kit was above the normal one: full purified armour now comes
+  only from the altar. Test again with diamond and with amethyst armour.
+- The self-test balance table measures only melee, Lunge, Whirl and Pillars;
+  Leap, Spears, Shoot shards, Storm and Blink always show 0 (the stand-ins do
+  not get caught by them). Fix the table so every attack is measured.
+- After the damage boost (table, one use, health lost): phase 2 melee 17.0 in
+  diamond and 5.1 in purified armour; Lunge 8.6 in diamond; Pillars 8.3 in
+  purified armour.
+- Check that the new blink pause (0.9 s) and the lunge's aim lock (a ringing
+  sound 0.4 s before the dash) feel fair, then tune the numbers.
 
 ## 8a. Cutscene system
 
@@ -276,6 +299,14 @@ document comes first, as for the previous rework
 - The infection painting stall at world creation (may go away with section 11).
 - ~~Some abilities do not damage the Heart's nodes.~~ Fixed: area abilities
   count as weak-point hits when their reach covers one.
+- Asset generators are out of sync with the committed resources: never run
+  `tools/gen_all.py`. `tools/item3d.py` still builds models for the removed
+  items (crystal hammer, flame and frost blades and staffs, storm blade, void
+  edge); remove those calls, and build one model at a time until then.
+- The self-test keeps its world in `run/selftest_world`; a finished Heart or
+  Ametiriel there makes later runs fail, so move it aside before a run.
+- The item table page made earlier (a claude.ai artifact) shows the items
+  before the rework and needs updating.
 
 ## 13. Item rework
 
@@ -364,7 +395,52 @@ To do: place sites on flatter ground or level the ground under them (fill to
 the floor, then blend the edges with the local soil), and make foundations
 from the structure's own blocks, filled solid, not single pillars.
 
+## 17. Heart fight fixes from playtesting
+
+- **Done:** a fall of the whole party resets the fight (section 3).
+- **Done:** spiral attacks are marked 0.8 s ahead (1 s for the big spiral; it
+  was 0.3 and 0.45 s), and short-lived warning circles now fade in and out
+  faster, so they reach full brightness. The old circles needed 6 ticks to
+  appear and lived only 7, so they never lit up fully.
+- **Open:** after a wipe, start over from the beginning (now) or from the
+  phase reached with that phase's health refilled. The checkpoint is kinder in
+  a long fight but lets the last phase be worn down attempt by attempt.
+- Still to do with section 8: a balance table and fight reports for the Heart.
+
+## 18. Ricardo's new weapons
+
+**Done** (2026-12-13), details in [progression.md](progression.md#new-items-for-ricardo):
+the Axe of the Great Gnome (96 essence) and the Sword of the Silver Order
+(48 essence). Both are 3D models (`tools/item3d.py`), and their effects are
+drawn shapes (rings, flashes, the leap's arc), not particles.
+
+Follow-ups:
+
+- Check in game that the leap lands at the end of the drawn arc. The self-test
+  checks the maths; real player movement (keys held in the air) may drift.
+- Check the arc (`LeapArcRenderer`, drawn after translucent geometry) with
+  Iris shaders on.
+- More items for the shop: further artifacts are still to be designed.
+
+## 19. To check in game
+
+Built and self-tested, but not yet seen in a real game:
+
+- The new models of Ametiriel and the six creatures, and the creatures' baked
+  animations (idle and move blending, attacks, special moves).
+- The whole spared-death flow: waking at the entrance, used items given back
+  (the self-test's fake player keeps no statistics, so the return could not be
+  tested there), weakening after a party defeat, the crack line.
+- The building ban on arenas and in the reflection.
+- Ametiriel's new blink, lunge and damage.
+- The Heart's reset after a wipe and the new spiral warnings.
+- The gnome axe (sweep, aiming by look height, leap, landing) and the Silver
+  Order sword (parry against Ametiriel's lunge and blink, arrows, skeletons).
+- Purified weapon healing and the short apple Absorption.
+
 ## Open questions
 
-- Which of the proposals in sections 1, 2 and 10 to keep.
+- Which of the proposals in section 10 to keep (sections 1 and 2 are settled).
+- The Heart's reset after a wipe: from the start or from the phase reached
+  (section 17).
 - The open points at the end of [progression.md](progression.md).

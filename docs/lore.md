@@ -115,7 +115,9 @@ like any player.
   longer than a human should. He was a student of Kelhun. He began as a
   placeholder meme character.
 - **Kelhun** (Кэлхун). A gnome wizard. His last words are a prophecy (see
-  [Books](#books)).
+  [Books](#books)). In the mod his axe, the Axe of the Great Gnome, hangs on
+  Ricardo's wall; Ricardo sells it to the player and says it was his teacher's
+  and good friend's, and that the player needs it more now.
 - **Elra** (Эльра). An elf researcher from Norsia who wrote a historian's diary
   about the gnome state. She hoped to enter its academy as a student.
 
