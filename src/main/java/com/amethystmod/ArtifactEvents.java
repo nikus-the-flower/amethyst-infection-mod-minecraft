@@ -275,10 +275,11 @@ public class ArtifactEvents {
 			reduction = 1.0f - (1.0f - reduction) * (1.0f - armour);
 		}
 		if (source.getAttacker() instanceof com.amethystmod.entity.AmitarielEntity boss) {
-			// each defeat of the whole party weakens him (see AmitarielEntity#weakening)
-			reduction = 1.0f - (1.0f - reduction) * boss.weakeningFactor();
+			// his base boost, less what each defeat of the whole party took from him (see AmitarielEntity#weakening);
+			// above 1 the "reduction" turns negative and raises the damage
+			reduction = 1.0f - (1.0f - reduction) * boss.damageFactor();
 		}
-		if (reduction <= 0) {
+		if (reduction == 0) {
 			return true;
 		}
 		reducingDamage = true;

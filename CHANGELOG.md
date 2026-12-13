@@ -25,6 +25,8 @@ Newest version first.
 - Healing without apples: the Purifier's Blade and the purified spear give you back 12% of the damage they deal to creatures of the Amethyst as health. Purified bread is the everyday food: Ricardo sells three for 3 essence (was two for 6).
 - Ricardo rebuilds his goods each time you trade, so one from an older version sells today's goods at today's prices.
 
+- Amitariel hits harder: everything he deals is multiplied by 1.5 (his weakening still takes its 5% steps off that). After his blink the blow comes 0.9 seconds later (was 0.5), so you can turn and step out of reach once you hear the crack. His lunge reaches 1.4 blocks around him (was 2.4), and he fixes his aim 0.4 seconds before the dash with a ringing sound, so a step to the side takes you off his line on foot.
+
 ### Creatures
 - New models for Amitariel's two forms and for the stalker, weaver, shard walker, lurker, geode colossus and drifter.
 - The six creatures play baked animation clips instead of the old procedural swing: idle and movement blended by speed (the move clip follows their steps), a melee blow when they strike, and their ability: the stalker's and the lurker's leap, the weaver's lunge, the walker's fan of shards, the colossus's slam, the drifter's volley. The weaver rears up while it hunts you standing still, and the drifter banks into its turns.

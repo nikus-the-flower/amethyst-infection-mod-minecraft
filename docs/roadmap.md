@@ -129,7 +129,9 @@ prism scepter and crystal bow, no artifacts used. It felt easy. He dealt 64
 in all (lowest health 5.9), and three purified bread were enough to heal it.
 Most of his damage came from Lunge (18) and Blink (13); Pillars, Storm and
 Shoot shards never hit. The crescent slash did 204 of the 470. After that the
-prism scepter's beam was cut again, to 1.5 every 4 ticks.
+prism scepter's beam was cut again, to 1.5 every 4 ticks, and Amitariel got
+a 1.5 damage boost, a longer pause after the blink (18 ticks) and a narrower
+lunge (1.4 blocks) with its aim fixed 8 ticks before the dash.
 
 ## 8a. Cutscene system
 

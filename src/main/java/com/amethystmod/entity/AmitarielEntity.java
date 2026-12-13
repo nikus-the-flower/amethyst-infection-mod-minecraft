@@ -71,7 +71,12 @@ public class AmitarielEntity extends BossMob {
 	/** After the blink he appears behind his target and strikes this many ticks later (0 = no blow coming). */
 	private int blinkStrike;
 	private LivingEntity blinkTarget;
-	private static final int BLINK_DELAY = 10;
+	/** Ticks between the blink and the blow: long enough to turn and step out of reach once you hear the crack. */
+	private static final int BLINK_DELAY = 18;
+	/** Reach of the lunge around his body: wide enough to hit, narrow enough to sidestep on foot. */
+	private static final double LUNGE_REACH = 1.4;
+	/** Everything he deals is multiplied by this (before weakening and the purified armour). */
+	public static final float DAMAGE_BOOST = 1.5f;
 	private int dying;
 	/** He has met these travellers before: when they come back he fights at once. */
 	private boolean met;
@@ -160,6 +165,11 @@ public class AmitarielEntity extends BossMob {
 
 	public float weakeningFactor() {
 		return 1.0f - WEAKENING_STEP * weakening;
+	}
+
+	/** What his damage is multiplied by: the base boost, less the weakening. */
+	public float damageFactor() {
+		return DAMAGE_BOOST * weakeningFactor();
 	}
 
 	@Override
@@ -480,7 +490,7 @@ public class AmitarielEntity extends BossMob {
 			world.spawnParticles(ModParticles.CRYSTAL_SPARK, getX(), getY() + 1, getZ(), 2, 0.3, 0.5, 0.3, 0.05);
 			if (!lungeHit) {
 				FightLog.during("Lunge", () -> {
-					for (LivingEntity e : Fx.around(world, getPos().add(0, 1, 0), 2.4, BossFx.foesOf(this))) {
+					for (LivingEntity e : Fx.around(world, getPos().add(0, 1, 0), LUNGE_REACH, BossFx.foesOf(this))) {
 						lungeHit = true;
 						e.damage(world.getDamageSources().mobAttack(this), 14.0f);
 						// a fast dash: it carries you along, barely off the ground
@@ -1085,17 +1095,29 @@ public class AmitarielEntity extends BossMob {
 			return !boss.busy() && distanceSq >= 36 && distanceSq <= 18 * 18;
 		}
 
+		/** Where he aims: fixed 8 ticks before the dash, so a step to the side in that time takes you off his line. */
+		private Vec3d aim;
+
 		@Override
 		protected void windupTick(ServerWorld world, LivingEntity target, int elapsed) {
 			if (elapsed % 3 == 0) {
 				Vec3d eye = boss.getPos().add(0, 1.5, 0);
 				world.spawnParticles(ModParticles.PRISM_FLARE, eye.x, eye.y, eye.z, 1, 0.5, 0.8, 0.5, 0.05);
 			}
+			if (elapsed <= 1) {
+				aim = null;
+			}
+			if (elapsed == 16) {
+				aim = target.getPos();
+				Fx.sound(world, boss, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 1.6f, 1.4f);
+			}
 		}
 
 		@Override
 		protected void release(ServerWorld world, LivingEntity target) {
-			Vec3d dir = target.getPos().subtract(boss.getPos()).multiply(1, 0, 1).normalize();
+			Vec3d at = aim != null ? aim : target.getPos();
+			aim = null;
+			Vec3d dir = at.subtract(boss.getPos()).multiply(1, 0, 1).normalize();
 			boss.setVelocity(dir.x * 1.5, 0.25, dir.z * 1.5);
 			boss.velocityModified = true;
 			boss.lungeDir = dir;
