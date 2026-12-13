@@ -15,7 +15,7 @@ Newest version first.
 - Artifacts that work on their own (the Purity Amulet, the Purity Aegis, the vampiric shard, the crystal totem, the blink ring's speed) work only from the hotbar or the off hand, not from anywhere in the inventory.
 - The crystal bow has a new look: all crystal, no wood.
 
-- New: the Axe of the Great Gnome, Kelhun's axe. It hits like netherite with extra knockback and cuts wood fast. Tap right-click to sweep all around; hold it to see a golden arc to the spot you look at (up to 16 blocks) and release to leap there: the landing hurts and throws back the enemies within 4 blocks, and the leap costs no fall damage. Sneak to strip logs. Ricardo sells it for 96 essence and tells you whose it was.
+- New: the Axe of the Great Gnome, Kelhun's axe. It hits like netherite with extra knockback and cuts wood fast. Tap right-click to sweep all around; hold it to aim a leap straight ahead, the farther the higher you look (3 to 16 blocks), shown by a glowing golden arc and a ring where you will land, and release to leap there: the landing hurts and throws back the enemies within 4 blocks, and the leap costs no fall damage. Sneak to strip logs. Ricardo sells it for 96 essence and tells you whose it was. Both new weapons are 3D models, and their effects are drawn shapes (rings, flashes, the arc), not particles.
 - New: the Sword of the Silver Order. Right-click opens a half-second parry: a melee blow or a projectile from in front does no harm and throws the attacker back (bosses stand their ground); spells, explosions and blows from behind go through. Ricardo sells it for 48 essence.
 
 ### Boss fights

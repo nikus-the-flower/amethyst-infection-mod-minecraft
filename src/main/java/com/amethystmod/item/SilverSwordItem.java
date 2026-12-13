@@ -11,7 +11,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.ToolMaterial;
 import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -56,8 +55,6 @@ public class SilverSwordItem extends SwordItem {
 		user.setCurrentHand(hand);
 		if (world instanceof ServerWorld serverWorld) {
 			Fx.sound(serverWorld, user, SoundEvents.ITEM_ARMOR_EQUIP_CHAIN.value(), 1.0f, 1.6f);
-			Vec3d blade = user.getEyePos().add(user.getRotationVec(1.0f).multiply(0.8)).add(0, -0.4, 0);
-			Fx.particles(serverWorld, ParticleTypes.ENCHANTED_HIT, blade, 6, 0.2, 0.05);
 		}
 		return TypedActionResult.consume(user.getStackInHand(hand));
 	}
@@ -117,8 +114,8 @@ public class SilverSwordItem extends SwordItem {
 			Fx.push(foe, (away.lengthSquared() < 0.01 ? Vec3d.ZERO : away.normalize().multiply(1.2)).add(0, 0.35, 0));
 		}
 		Vec3d spark = player.getEyePos().add(toward.lengthSquared() > 1e-4 ? toward.normalize().multiply(0.7) : Vec3d.ZERO).add(0, -0.3, 0);
-		Fx.particles(world, ParticleTypes.CRIT, spark, 16, 0.25, 0.3);
-		Fx.particles(world, ParticleTypes.ENCHANTED_HIT, spark, 10, 0.2, 0.2);
+		// a white flash where the blades met
+		com.amethystmod.VisualFx.flash(world, spark, 0.7f, 5, com.amethystmod.entity.BeamEffectEntity.PURE);
 		Fx.sound(world, player, SoundEvents.BLOCK_ANVIL_PLACE, 0.6f, 1.9f);
 		Fx.sound(world, player, SoundEvents.ITEM_SHIELD_BLOCK, 1.0f, 1.3f);
 		return false;

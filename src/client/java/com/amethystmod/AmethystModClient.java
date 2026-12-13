@@ -39,6 +39,7 @@ public class AmethystModClient implements ClientModInitializer {
 		com.amethystmod.client.PurityHud.register();
 		com.amethystmod.client.ShatterOverlay.register();
 		com.amethystmod.client.ReflectionSky.register();
+		com.amethystmod.client.LeapArcRenderer.register();
 		com.amethystmod.item.LoreItem.opener = com.amethystmod.client.LoreScreen::open;
 		net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(com.amethystmod.block.ModBlockEntities.ALTAR_PEDESTAL,
 				com.amethystmod.client.AltarRenderer::new);

@@ -1,9 +1,10 @@
 package com.amethystmod.item;
 
+import com.amethystmod.VisualFx;
+import com.amethystmod.entity.BeamEffectEntity;
 import com.amethystmod.entity.BossMob;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.block.BlockState;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -13,9 +14,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.item.ToolMaterial;
 import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -27,15 +25,10 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,14 +39,15 @@ import java.util.UUID;
 
 /**
  * The Axe of the Great Gnome: Kelhun's axe, sold by his student Ricardo. A tap of the use button sweeps
- * the axe all around you; holding it shows the arc of a leap to the spot you look at, and letting go
- * leaps there: the landing hurts and throws back the enemies around (bosses stand their ground), and
+ * the axe all around you; holding it shows the arc of a leap straight ahead, the farther the higher
+ * you look (drawn by the client, {@code LeapArcRenderer}), and letting go leaps there: the landing hurts and throws back the enemies around (bosses stand their ground), and
  * the leap itself never costs fall damage. Sneak and use on a log to strip it, as with any axe.
  */
 public class GnomeAxeItem extends AxeItem {
 	/** Held shorter than this, the use is a sweep; longer, it aims a leap. */
 	public static final int LEAP_HOLD = 6;
 	public static final double LEAP_RANGE = 16.0;
+	public static final double MIN_LEAP = 3.0;
 	public static final double SWEEP_RADIUS = 3.5;
 	public static final double LAND_RADIUS = 4.0;
 	public static final float LAND_DAMAGE = 12.0f;
@@ -105,30 +99,6 @@ public class GnomeAxeItem extends AxeItem {
 	}
 
 	@Override
-	public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-		int used = getMaxUseTime(stack, user) - remainingUseTicks;
-		if (!(world instanceof ServerWorld serverWorld) || !(user instanceof ServerPlayerEntity player)
-				|| used < LEAP_HOLD || used % 2 != 0) {
-			return;
-		}
-		// the arc of the leap, shown to the leaper alone
-		Vec3d to = landing(serverWorld, player);
-		if (to == null) {
-			return;
-		}
-		DustParticleEffect dot = new DustParticleEffect(new Vector3f(1.0f, 0.78f, 0.3f), 0.7f);
-		List<Vec3d> path = path(player.getPos(), to);
-		for (int i = 0; i < path.size(); i += 1) {
-			Vec3d p = path.get(i);
-			serverWorld.spawnParticles(player, dot, true, p.x, p.y + 0.2, p.z, 1, 0, 0, 0, 0);
-		}
-		for (int i = 0; i < 10; i++) {
-			double a = Math.PI * 2 * i / 10;
-			serverWorld.spawnParticles(player, dot, true, to.x + Math.cos(a) * 0.8, to.y + 0.1, to.z + Math.sin(a) * 0.8, 1, 0, 0, 0, 0);
-		}
-	}
-
-	@Override
 	public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
 		if (!(world instanceof ServerWorld serverWorld) || !(user instanceof ServerPlayerEntity player)) {
 			return;
@@ -152,7 +122,7 @@ public class GnomeAxeItem extends AxeItem {
 		player.swingHand(player.getActiveHand());
 		player.getItemCooldownManager().set(this, LEAP_COOLDOWN);
 		stack.damage(2, player, slot);
-		Fx.particles(serverWorld, ParticleTypes.CLOUD, player.getPos().add(0, 0.2, 0), 12, 0.4, 0.05);
+		VisualFx.burst(serverWorld, player.getPos().add(0, 0.1, 0), 0.4f, 0.35f, 0.15f, 6, BeamEffectEntity.PURE);
 		Fx.sound(serverWorld, player, SoundEvents.ENTITY_GOAT_LONG_JUMP, 1.4f, 0.7f);
 	}
 
@@ -167,11 +137,8 @@ public class GnomeAxeItem extends AxeItem {
 				Fx.push(e, (away.lengthSquared() < 0.01 ? Vec3d.ZERO : away.normalize().multiply(0.9)).add(0, 0.35, 0));
 			}
 		}
-		for (int i = 0; i < 8; i++) {
-			double a = Math.PI * 2 * i / 8;
-			Vec3d p = center.add(Math.cos(a) * 2.2, 1.0, Math.sin(a) * 2.2);
-			world.spawnParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-		}
+		// a ring of light runs out at waist height, as far as the axe reaches
+		VisualFx.burst(world, center.add(0, 0.9, 0), 0.8f, 0.55f, 0.2f, 6, BeamEffectEntity.PURE);
 		player.swingHand(player.getActiveHand());
 		Fx.sound(world, player, SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.4f, 0.6f);
 	}
@@ -187,13 +154,9 @@ public class GnomeAxeItem extends AxeItem {
 				Fx.push(e, (away.lengthSquared() < 0.01 ? Vec3d.ZERO : away.normalize().multiply(1.3)).add(0, 0.55, 0));
 			}
 		}
-		BlockState ground = world.getBlockState(player.getBlockPos().down());
-		if (!ground.isAir()) {
-			world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, ground), center.x, center.y + 0.1, center.z,
-					40, LAND_RADIUS * 0.4, 0.1, LAND_RADIUS * 0.4, 0.2);
-		}
-		com.amethystmod.VisualFx.ring(world, ParticleTypes.CLOUD, center.add(0, 0.15, 0), 0.6, 24, 0.45, 0.02);
-		Fx.particles(world, ParticleTypes.EXPLOSION, center, 1, 0.2, 0.0);
+		// a shock wave over the ground, out to the edge of the blow
+		VisualFx.burst(world, center.add(0, 0.1, 0), 0.6f, 0.75f, 0.5f, (int) Math.ceil(LAND_RADIUS / 0.75), BeamEffectEntity.PURE);
+		VisualFx.flash(world, center.add(0, 0.6, 0), 1.6f, 5, BeamEffectEntity.PURE);
 		Fx.sound(world, player, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 0.8f, 1.3f);
 		Fx.sound(world, player, SoundEvents.BLOCK_ANVIL_LAND, 0.6f, 0.6f);
 	}
@@ -223,38 +186,54 @@ public class GnomeAxeItem extends AxeItem {
 		}
 	}
 
-	/** Where a leap would land: the spot you look at within range, standing room above it; null if there is none. */
-	static Vec3d landing(ServerWorld world, PlayerEntity player) {
-		Vec3d eye = player.getEyePos();
-		Vec3d end = eye.add(player.getRotationVec(1.0f).multiply(LEAP_RANGE));
-		BlockHitResult hit = world.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.COLLIDER,
-				RaycastContext.FluidHandling.NONE, player));
-		if (hit.getType() != HitResult.Type.BLOCK) {
-			return null;
+	/**
+	 * Where a leap would land: straight ahead, the farther the higher you look (3 blocks looking 30 degrees
+	 * down or lower, 16 looking 45 degrees up or higher), on the ground nearest your own height there;
+	 * if there is no room to stand, the spot moves back towards you. Null if there is none at all.
+	 * Shared by the server (the leap) and the client (the arc it draws).
+	 */
+	public static Vec3d landing(World world, PlayerEntity player) {
+		double up = -player.getPitch();
+		double reach = MathHelper.clamp(MIN_LEAP + (up + 30.0) / 75.0 * (LEAP_RANGE - MIN_LEAP), MIN_LEAP, LEAP_RANGE);
+		double yaw = Math.toRadians(player.getYaw());
+		Vec3d dir = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw));
+		for (double d = reach; d >= MIN_LEAP; d -= 0.5) {
+			Vec3d spot = ground(world, player.getPos().add(dir.multiply(d)), player.getBlockY());
+			if (spot != null) {
+				return spot;
+			}
 		}
-		Direction side = hit.getSide();
-		Vec3d at = hit.getPos().add(side.getOffsetX() * 0.5, side == Direction.UP ? 0.01 : side.getOffsetY() * 0.5, side.getOffsetZ() * 0.5);
-		BlockPos pos = BlockPos.ofFloored(at);
-		for (int i = 0; i < 8 && world.getBlockState(pos.down()).getCollisionShape(world, pos.down()).isEmpty(); i++) {
-			pos = pos.down();
+		return null;
+	}
+
+	/** The standing spot in this column nearest to height {@code y}: two free blocks over a solid one. */
+	private static Vec3d ground(World world, Vec3d at, int y) {
+		BlockPos.Mutable pos = new BlockPos.Mutable();
+		// 0, +1, -1, +2, -2 ... : up to 6 above and 12 below
+		for (int i = 0; i <= 24; i++) {
+			int dy = (i & 1) == 1 ? i / 2 + 1 : -(i / 2);
+			if (dy > 6 || dy < -12) {
+				continue;
+			}
+			pos.set(at.x, y + dy, at.z);
+			if (free(world, pos) && free(world, pos.up()) && !free(world, pos.down())) {
+				return new Vec3d(at.x, pos.getY(), at.z);
+			}
 		}
-		if (!world.getBlockState(pos).getCollisionShape(world, pos).isEmpty()
-				|| !world.getBlockState(pos.up()).getCollisionShape(world, pos.up()).isEmpty()
-				|| world.getBlockState(pos.down()).getCollisionShape(world, pos.down()).isEmpty()) {
-			return null;
-		}
-		Vec3d to = new Vec3d(MathHelper.clamp(at.x, pos.getX() + 0.3, pos.getX() + 0.7), pos.getY(),
-				MathHelper.clamp(at.z, pos.getZ() + 0.3, pos.getZ() + 0.7));
-		return to.subtract(player.getPos()).horizontalLengthSquared() < 4.0 ? null : to;
+		return null;
+	}
+
+	private static boolean free(World world, BlockPos pos) {
+		return world.getBlockState(pos).getCollisionShape(world, pos).isEmpty() && world.getFluidState(pos).isEmpty();
 	}
 
 	/** Ticks in the air for a leap of this length: short hops are quick, long ones arc high. */
 	private static int flightTicks(double horizontal) {
-		return MathHelper.clamp((int) Math.round(8 + horizontal * 0.9), 10, 26);
+		return MathHelper.clamp((int) Math.round(12 + horizontal * 1.0), 14, 30);
 	}
 
 	/** The take-off velocity that lands a player on {@code to} after {@link #flightTicks} ticks of their own physics. */
-	static Vec3d launch(Vec3d from, Vec3d to) {
+	public static Vec3d launch(Vec3d from, Vec3d to) {
 		Vec3d d = to.subtract(from);
 		double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
 		int t = flightTicks(horizontal);

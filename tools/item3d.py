@@ -361,8 +361,40 @@ def shard():
     m.write()
 
 
+def gnome_axe():
+    """Kelhun's axe: a single broad bit of gnome steel with a rune, a gold-banded haft and a short poll."""
+    m = Item3D("gnome_axe", {"wood": (92, 58, 32), "gold": (214, 164, 52), "steel": (150, 158, 172),
+                             "edge": (226, 232, 240), "dark": (40, 40, 48), "rune": (255, 170, 60)})
+    m.box(7.3, -4, 7.3, 8.7, 16, 8.7, "wood")            # haft
+    m.box(7.15, -3.2, 7.15, 8.85, -0.5, 8.85, "dark")     # leather grip
+    for y in (0.4, 5.2):
+        m.box(7.0, y, 7.0, 9.0, y + 0.8, 9.0, "gold")
+    m.box(6.8, -5.2, 6.8, 9.2, -4, 9.2, "gold")           # pommel
+    m.box(6.4, 11, 6.6, 9.6, 16, 9.4, "steel")            # socket
+    m.box(6.2, 11, 6.4, 9.8, 11.6, 9.6, "gold")
+    m.box(6.2, 15.4, 6.4, 9.8, 16, 9.6, "gold")
+    m.box(7.5, 16, 7.5, 8.5, 16.6, 8.5, "gold")
+    # the bit: thinner and taller step by step towards the edge, with a beard hanging lower than it rises
+    m.box(5.0, 12.0, 7.35, 6.4, 15.0, 8.65, "steel")
+    m.box(3.5, 11.0, 7.45, 5.0, 15.4, 8.55, "steel")
+    m.box(2.0, 9.6, 7.55, 3.5, 16.0, 8.45, "steel")
+    m.box(1.0, 8.6, 7.65, 2.0, 16.6, 8.35, "steel")
+    m.box(0.3, 8.2, 7.75, 1.0, 17.0, 8.25, "edge")        # the edge
+    m.box(3.4, 12.6, 7.3, 4.8, 14.0, 8.7, "rune")         # a rune burnt into each side
+    m.box(9.6, 12.0, 7.2, 11.2, 15.0, 8.8, "steel")       # poll
+    m.box(11.2, 12.4, 7.4, 11.8, 14.6, 8.6, "dark")
+    m.write()
+
+
+def silver_order_sword():
+    sword("silver_order_sword", blade=(200, 208, 220), edge=(240, 244, 250), guard=(170, 182, 200),
+          grip=(40, 56, 100), gem=(70, 130, 230))
+
+
 crown()
 flask()
+gnome_axe()
+silver_order_sword()
 shard()
 purified_spear()
 crescent_blade()
