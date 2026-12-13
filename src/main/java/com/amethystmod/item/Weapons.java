@@ -82,7 +82,7 @@ public class Weapons {
 			for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, box, Fx.hostileTo(user))) {
 				if (e.getBoundingBox().expand(0.35).raycast(start, segEnd).isPresent()) {
 					e.timeUntilRegen = 0;
-					Fx.hurtNoKnockback(e, world.getDamageSources().indirectMagic(user, user), 3.0f);
+					Fx.hurtNoKnockback(e, world.getDamageSources().indirectMagic(user, user), 1.5f);
 					e.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 40, 0));
 					Fx.particles(world, ModParticles.CRYSTAL_SPARK, e.getPos().add(0, e.getHeight() / 2, 0), 5, 0.3, 0.1);
 				}

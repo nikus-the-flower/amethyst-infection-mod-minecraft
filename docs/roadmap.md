@@ -39,7 +39,8 @@ confirmed.
 6. Infection rework (section 11, its own plan document first).
 7. Cutscene system, then the Heart ending, the end screen and Heart balance
    (sections 8a, 8).
-8. A full playthrough and polish.
+8. Structure placement (section 16).
+9. A full playthrough and polish.
 
 ## 1. Purified apples
 
@@ -121,6 +122,14 @@ Applies to the Ametiriel fights (tower and reflection) and the Heart.
 Tune against the difficulty goals, using the self-test balance table and the
 fight reports. Base numbers must keep diamond very hard even at the full 20%
 weakening.
+
+First playtest (2026-12-13, solo, attempt 1): won in 3:06 with full purified
+armour (armour 22) and the crescent blade, purifier blade, amethyst sword,
+prism scepter and crystal bow, no artifacts used. It felt easy. He dealt 64
+in all (lowest health 5.9), and three purified bread were enough to heal it.
+Most of his damage came from Lunge (18) and Blink (13); Pillars, Storm and
+Shoot shards never hit. The crescent slash did 204 of the 470. After that the
+prism scepter's beam was cut again, to 1.5 every 4 ticks.
 
 ## 8a. Cutscene system
 
@@ -338,6 +347,20 @@ A new character: a projection of Amethyst himself.
 - The model is ready (section 14), with peaceful clips: floating, looking
   around, offering a gift, gestures while speaking, appearing and vanishing.
 - The dialogue is to be written later.
+
+## 16. Structure placement
+
+Seen in the first playtest (2026-12-13):
+
+- The tower stands on its base disc above a pit: the ground under it is dug
+  out in dirt steps and the disc hangs over the hole.
+- A house on a slope in a birch forest stands on bare stone pillars: the
+  foundations (`SiteBuilder.foundations`, stone down to the ground under
+  every column) look like stilts.
+
+To do: place sites on flatter ground or level the ground under them (fill to
+the floor, then blend the edges with the local soil), and make foundations
+from the structure's own blocks, filled solid, not single pillars.
 
 ## Open questions
 
