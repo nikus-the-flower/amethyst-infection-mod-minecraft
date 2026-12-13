@@ -113,6 +113,8 @@ public class HeartEntity extends BossMob {
 	private int cooldown = 60;
 	private int transition;
 	private int idle;
+	/** The last fighter in the arena fell: the fight starts over on the next tick. */
+	private boolean wiped;
 	private int hintCooldown;
 	private int finalTicks = -1;
 	private int intro;
@@ -418,6 +420,15 @@ public class HeartEntity extends BossMob {
 		if (dying > 0) {
 			deathTick(world);
 			return;
+		}
+
+		if (wiped) {
+			// the whole party fell: the Heart heals and the fight starts over, from the shield crystals
+			wiped = false;
+			if (needsReset()) {
+				resetFight(world);
+				broadcast(world, "message.amethystmod.heart.reset");
+			}
 		}
 
 		List<ServerPlayerEntity> players = fighters(ARENA + 8);
@@ -727,6 +738,18 @@ public class HeartEntity extends BossMob {
 			}
 		}
 		return new net.minecraft.world.TeleportTarget(world, Vec3d.ofBottomCenter(at), Vec3d.ZERO, 180.0f, 0.0f, net.minecraft.world.TeleportTarget.NO_OP);
+	}
+
+	/** A spared fall: if nobody else is left fighting, the party lost and the fight resets. */
+	@Override
+	public void playerFell(ServerPlayerEntity player) {
+		if (dying > 0) {
+			return;
+		}
+		boolean others = fighters(ARENA + 8).stream().anyMatch(p -> p != player && p.isAlive() && !p.isSpectator());
+		if (!others) {
+			wiped = true;
+		}
 	}
 
 	private boolean needsReset() {

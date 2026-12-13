@@ -30,6 +30,9 @@ Newest version first.
 
 - Amitariel hits harder: everything he deals is multiplied by 1.5 (his weakening still takes its 5% steps off that). After his blink the blow comes 0.9 seconds later (was 0.5), so you can turn and step out of reach once you hear the crack. His lunge reaches 1.4 blocks around him (was 2.4), and he fixes his aim 0.4 seconds before the dash with a ringing sound, so a step to the side takes you off his line on foot.
 
+- The Amethyst Heart starts over when the whole party falls: it heals and goes back to its shield crystals, as when everyone leaves (a fall used to leave its phase and health as they were if you came back quickly).
+- The Heart's spirals are marked 0.8 seconds before the crystals burst (1 second for the big spiral; was 0.3 and 0.45), and short-lived warning circles now light up fully instead of flickering at half brightness.
+
 ### Creatures
 - New models for Amitariel's two forms and for the stalker, weaver, shard walker, lurker, geode colossus and drifter.
 - The six creatures play baked animation clips instead of the old procedural swing: idle and movement blended by speed (the move clip follows their steps), a melee blow when they strike, and their ability: the stalker's and the lurker's leap, the weaver's lunge, the walker's fan of shards, the colossus's slam, the drifter's volley. The weaver rears up while it hunts you standing still, and the drifter banks into its turns.

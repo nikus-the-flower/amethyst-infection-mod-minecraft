@@ -106,8 +106,9 @@ public class CrystalEffectRenderer extends EntityRenderer<CrystalEffectEntity> {
 
 	private static void renderRune(CrystalEffectEntity entity, float t, float life, float size, MatrixStack matrices,
 								   VertexConsumerProvider buffers) {
-		float appear = MathHelper.clamp(t / 6.0f, 0, 1);
-		float fade = MathHelper.clamp((life - t) / 4.0f, 0, 1);
+		// short-lived marks appear and fade faster, so they still reach full brightness
+		float appear = MathHelper.clamp(t / Math.min(6.0f, life * 0.3f), 0, 1);
+		float fade = MathHelper.clamp((life - t) / Math.min(4.0f, life * 0.15f), 0, 1);
 		float radius = size * (0.6f + 0.4f * appear) * (0.8f + 0.2f * fade);
 		// brighter as the strike comes, with a quick pulse
 		float progress = MathHelper.clamp(t / life, 0, 1);

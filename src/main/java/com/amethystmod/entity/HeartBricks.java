@@ -174,7 +174,8 @@ final class HeartBricks {
 			this.steps = (int) ((HeartEntity.ARENA - 6) / spacing) + 1;
 			this.interval = big ? 4 : 2;
 			this.twist = big ? 0.28 : 0.16;
-			this.lead = big ? 9 : 6;
+			// long enough to see the arms coming and step out of them (it was 9 and 6: the marks barely showed)
+			this.lead = big ? 20 : 16;
 		}
 
 		@Override

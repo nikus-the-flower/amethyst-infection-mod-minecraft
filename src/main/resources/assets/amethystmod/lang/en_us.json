@@ -381,5 +381,6 @@
   "guide.amethystmod.silver_order_sword.title": "Sword of the Silver Order",
   "guide.amethystmod.silver_order_sword.text": "A sword of the Silver Order, the few but strong knights who stood against Amethyst from the day it appeared. Right-click opens a parry for half a second: a melee blow or a projectile from in front that lands in it does no harm, and the attacker is thrown back (bosses stand their ground). Spells, explosions and blows from behind cannot be parried. After a parry that caught a blow, the next one is ready in 1.5 seconds; after one that caught nothing, in 1 second. Ricardo sells it for 48 essence.",
   "message.amethystmod.ricardo.gnome_axe": "That was my teacher's axe. Kelhun... my teacher, and my good friend. It has hung on my wall long enough: you need it more than I do now.",
-  "message.amethystmod.ricardo.silver_order_sword": "The Silver Order. Few of them, but every one worth a regiment. Carry it well: they would have wanted someone to."
+  "message.amethystmod.ricardo.silver_order_sword": "The Silver Order. Few of them, but every one worth a regiment. Carry it well: they would have wanted someone to.",
+  "message.amethystmod.heart.reset": "The Heart beats on, whole again: the fight starts over."
 }
