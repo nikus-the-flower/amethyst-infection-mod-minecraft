@@ -35,11 +35,11 @@ public class ModItems {
 
 	// Materials
 	public static final Item AMETHYST_ESSENCE = register("amethyst_essence", new Item(new Item.Settings()));
-	public static final Item FROST_CRYSTAL = register("frost_crystal", new Item(new Item.Settings().rarity(Rarity.UNCOMMON)));
-	public static final Item FLAME_CRYSTAL = register("flame_crystal", new Item(new Item.Settings().rarity(Rarity.UNCOMMON)));
 	public static final Item PURIFIED_AMETHYST = register("purified_amethyst", new Item(new Item.Settings().rarity(Rarity.UNCOMMON)));
 	/** Dropped now and then by every creature of the Amethyst: what good gear is made with. */
 	public static final Item RESONANT_SHARD = register("resonant_shard", new Item(new Item.Settings().rarity(Rarity.RARE)));
+	/** Eight crystal blocks around a resonant shard: what amethyst armour is made of. */
+	public static final Item AMETHYST_INGOT = register("amethyst_ingot", new Item(new Item.Settings().rarity(Rarity.RARE)));
 
 	// Amethyst tools
 	public static final Item AMETHYST_SWORD = register("amethyst_sword", new AmethystBladeItem(ModToolMaterials.AMETHYST,
@@ -63,15 +63,9 @@ public class ModItems {
 	public static final Item PURIFIED_LEGGINGS = armor("purified_leggings", ModArmorMaterials.PURIFIED, ArmorItem.Type.LEGGINGS, 42);
 	public static final Item PURIFIED_BOOTS = armor("purified_boots", ModArmorMaterials.PURIFIED, ArmorItem.Type.BOOTS, 42);
 
-	// Staffs and hammer
-	public static final Item FLAME_STAFF = register("flame_staff", new StaffItem(
-			new Item.Settings().maxCount(1).maxDamage(600).rarity(Rarity.EPIC), 10, 80, 1.5f, Weapons::flamethrower));
+	// Scepter
 	public static final Item PRISM_SCEPTER = register("prism_scepter", new StaffItem(
 			new Item.Settings().maxCount(1).maxDamage(700).rarity(Rarity.EPIC), 8, 60, 2.0f, Weapons::prismBeam));
-	public static final Item FROST_STAFF = register("frost_staff", new AbilityItem(
-			new Item.Settings().maxCount(1).maxDamage(300).rarity(Rarity.EPIC), 100, Weapons::frostWave));
-	public static final Item CRYSTAL_HAMMER = register("crystal_hammer", new CrystalHammerItem(
-			new Item.Settings().maxCount(1).maxDamage(1500).rarity(Rarity.EPIC).attributeModifiers(hammerAttributes(11.0, -3.1))));
 
 	public static final Item AMITARIEL_SPEAR = register("amitariel_spear", new AmitarielSpearItem(
 			new Item.Settings().maxCount(1).maxDamage(1800).rarity(Rarity.EPIC).attributeModifiers(hammerAttributes(10.0, -2.8))));
@@ -85,10 +79,6 @@ public class ModItems {
 			new Item.Settings().maxCount(1).maxDamage(1200).rarity(Rarity.EPIC).attributeModifiers(hammerAttributes(10.0, -3.0))));
 
 	// Relic swords: each has an on-hit effect and a right-click ability
-	public static final Item FLAME_BRAND = sword("flame_brand", 3, SwordAbilities::flameHit, 160, SwordAbilities::flameWave);
-	public static final Item FROST_EDGE = sword("frost_edge", 3, SwordAbilities::frostHit, 220, SwordAbilities::frostNova);
-	public static final Item STORM_BLADE = sword("storm_blade", 3, SwordAbilities::stormHit, 200, SwordAbilities::chainLightning);
-	public static final Item VOID_EDGE = sword("void_edge", 2, SwordAbilities::voidHit, 100, SwordAbilities::voidStep);
 	public static final Item PURIFIER_BLADE = sword("purifier_blade", 3, SwordAbilities::purifierHit, 140, SwordAbilities::purgingFlash);
 
 	// Bow, arrows, shield, book
@@ -98,15 +88,10 @@ public class ModItems {
 	public static final Item GUIDE_BOOK = register("guide_book", new GuideBookItem(new Item.Settings().maxCount(1).rarity(Rarity.UNCOMMON)));
 
 	// Artifacts
-	public static final Item AEGIS_HEART = artifact("aegis_heart", 20 * 90, Abilities::aegis);
 	public static final Item AMETHYST_WINGS = artifact("amethyst_wings", 20 * 60, Abilities::wings);
 	public static final Item BLINK_RING = artifact("blink_ring", 20 * 5, Abilities::blink);
 	public static final Item VAMPIRIC_SHARD = artifact("vampiric_shard", 20, (w, p, s) -> false);
-	public static final Item BERSERKER_CORE = artifact("berserker_core", 20 * 120, Abilities::berserk);
-	public static final Item STASIS_CRYSTAL = artifact("stasis_crystal", 20 * 45, Abilities::stasis);
-	public static final Item GRAVITY_ORB = artifact("gravity_orb", 20 * 30, Abilities::gravity);
 	public static final Item CRYSTAL_TOTEM = artifact("crystal_totem", 20, (w, p, s) -> false);
-	public static final Item THUNDER_SHARD = artifact("thunder_shard", 20 * 10, Abilities::thunder);
 	/** Carried: the blight cannot take hold, and creatures of the Amethyst hit a quarter softer. */
 	public static final Item PURITY_AMULET = artifact("purity_amulet", 20, (w, p, s) -> false);
 	/** Charged with purified amethyst: a dome of light and a row of white hearts. */
@@ -147,12 +132,8 @@ public class ModItems {
 					.statusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 2400, 0), 1.0f)
 					.usingConvertsTo(Items.BOWL).build()), false, Formatting.GOLD));
 
-	// Boss drops and the shard that creatures shoot
+	// The shard that creatures shoot
 	public static final Item CRYSTAL_SHARD = register("crystal_shard", new Item(new Item.Settings()));
-	public static final Item PORTAL_CORE = register("portal_core", new Item(new Item.Settings().maxCount(1).rarity(Rarity.EPIC)
-			.component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)));
-	public static final Item HEART_CORE = register("heart_core", new Item(new Item.Settings().maxCount(1).rarity(Rarity.EPIC)
-			.component(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)));
 
 	/** Plants an infection core of its level (creative and commands only; the cores throw their own). */
 	public static final Item CRYSTAL_GEODE = register("crystal_geode", new CrystalGeodeItem(new Item.Settings().rarity(Rarity.RARE)

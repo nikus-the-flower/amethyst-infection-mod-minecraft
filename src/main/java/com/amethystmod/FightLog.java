@@ -86,6 +86,9 @@ public final class FightLog {
 	private FightLog() {
 	}
 
+	/** Players spared from death in a fight (BossDeaths), and the tick it happened. */
+	private static final Map<LivingEntity, Integer> spared = new java.util.WeakHashMap<>();
+
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
 		ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
@@ -222,6 +225,11 @@ public final class FightLog {
 		if (server == null) {
 			return;
 		}
+		Integer sparedAt = spared.remove(victim);
+		if (sparedAt != null && sparedAt == server.getTicks()) {
+			healthBefore.remove(victim);
+			return;
+		}
 		Float before = healthBefore.remove(victim);
 		float taken = before == null ? beforeArmour : Math.max(0, before - victim.getHealth() - victim.getAbsorptionAmount());
 		if (victim instanceof BossMob boss) {
@@ -320,11 +328,34 @@ public final class FightLog {
 			return;
 		}
 		if (entity instanceof ServerPlayerEntity p) {
+			playerDied(p, source, "died");
+		}
+	}
+
+	/**
+	 * A player fell in a boss fight and was spared (see BossDeaths): the blow and the death count as
+	 * they would, and the attempt ends if nobody is left standing.
+	 */
+	public static void fell(ServerPlayerEntity player, DamageSource source) {
+		if (server == null) {
+			return;
+		}
+		Float before = healthBefore.get(player);
+		if (before != null) {
+			afterDamage(player, source, before, before, false);
+		}
+		// the game may still report the blow after this: it is already counted
+		spared.put(player, server.getTicks());
+		playerDied(player, source, "fell");
+	}
+
+	private static void playerDied(ServerPlayerEntity p, DamageSource source, String verb) {
+		{
 			Fight f = fightOf(p);
 			if (f != null) {
 				Combatant c = f.join(p);
 				c.deaths++;
-				f.events.add(time(f.now() - f.start) + " " + p.getName().getString() + " died, last hit by " + c.lastHitBy
+				f.events.add(time(f.now() - f.start) + " " + p.getName().getString() + " " + verb + ", last hit by " + c.lastHitBy
 						+ " (" + type(source) + ")");
 				// nobody left standing: this attempt is over, and the next one gets its own report
 				boolean anyone = false;
@@ -483,6 +514,10 @@ public final class FightLog {
 		final long joined;
 		final String gear;
 		final Map<Item, Integer> usedBefore = new LinkedHashMap<>();
+		/** The USED counts last given back from (see takeUsedUp). */
+		final Map<Item, Integer> returnBase = new HashMap<>();
+		/** What they carried when they joined, merged by kind: what used-up items are given back from. */
+		final List<ItemStack> kit = new java.util.ArrayList<>();
 		final Map<String, Integer> customBefore = new LinkedHashMap<>();
 
 		Combatant(ServerPlayerEntity p, long joined) {
@@ -497,6 +532,18 @@ public final class FightLog {
 					usedBefore.put(item, n);
 				}
 			}
+			for (int i = 0; i < p.getInventory().size(); i++) {
+				ItemStack s = p.getInventory().getStack(i);
+				if (s.isEmpty()) {
+					continue;
+				}
+				ItemStack same = kit.stream().filter(k -> ItemStack.areItemsAndComponentsEqual(k, s)).findFirst().orElse(null);
+				if (same != null) {
+					same.increment(s.getCount());
+				} else {
+					kit.add(s.copy());
+				}
+			}
 			for (Identifier stat : CUSTOM) {
 				customBefore.put(stat.getPath(), p.getStatHandler().getStat(Stats.CUSTOM.getOrCreateStat(stat)));
 			}
@@ -505,6 +552,65 @@ public final class FightLog {
 		public AttackStats attack(String name) {
 			return attacks.computeIfAbsent(name, k -> new AttackStats());
 		}
+	}
+
+	/**
+	 * What the player used up in their fight since they joined it or since the last call, as stacks to
+	 * give back: whitelisted items (food, potions, totems, ender pearls) by the USED statistic, copied
+	 * from what they carried when they joined (so a potion comes back as the same potion), at most as
+	 * many as they carried; and arrows, one per shot of a bow or crossbow, of the kinds they now lack.
+	 */
+	public static List<ItemStack> takeUsedUp(ServerPlayerEntity p, java.util.function.Predicate<ItemStack> returnable) {
+		Fight f = fightOf(p);
+		if (f == null) {
+			return List.of();
+		}
+		Combatant c = f.join(p);
+		List<ItemStack> out = new java.util.ArrayList<>();
+		int shots = 0;
+		for (Item item : Registries.ITEM) {
+			int now = p.getStatHandler().getStat(Stats.USED.getOrCreateStat(item));
+			int base = c.returnBase.getOrDefault(item, c.usedBefore.getOrDefault(item, 0));
+			c.returnBase.put(item, now);
+			int used = now - base;
+			if (used <= 0) {
+				continue;
+			}
+			if (item instanceof net.minecraft.item.RangedWeaponItem) {
+				shots += used;
+				continue;
+			}
+			for (ItemStack kit : c.kit) {
+				if (used <= 0) {
+					break;
+				}
+				if (kit.isOf(item) && returnable.test(kit)) {
+					int n = Math.min(used, kit.getCount());
+					out.add(kit.copyWithCount(n));
+					used -= n;
+				}
+			}
+		}
+		for (ItemStack kit : c.kit) {
+			if (shots <= 0) {
+				break;
+			}
+			if (kit.getItem() instanceof net.minecraft.item.ArrowItem) {
+				int have = 0;
+				for (int i = 0; i < p.getInventory().size(); i++) {
+					ItemStack s = p.getInventory().getStack(i);
+					if (ItemStack.areItemsAndComponentsEqual(s, kit)) {
+						have += s.getCount();
+					}
+				}
+				int n = Math.min(shots, Math.max(0, kit.getCount() - have));
+				if (n > 0) {
+					out.add(kit.copyWithCount(n));
+					shots -= n;
+				}
+			}
+		}
+		return out;
 	}
 
 	private static final List<Identifier> CUSTOM = List.of(Stats.DAMAGE_TAKEN, Stats.DAMAGE_BLOCKED_BY_SHIELD,
@@ -606,6 +712,10 @@ public final class FightLog {
 					.append(" ticks), outcome: ").append(outcome).append('\n');
 			out.append(String.format(java.util.Locale.ROOT, "boss: %.0f health, incoming damage divided by %.2f for the players present; it took %.0f damage from players, %.0f from other sources%n",
 					bossMax, scale, bossDamage - bossOther, bossOther));
+			String note = boss == null ? "" : boss.fightNote();
+			if (!note.isEmpty()) {
+				out.append("boss state: ").append(note).append('\n');
+			}
 			out.append("timeline:\n");
 			for (String e : events) {
 				out.append("  ").append(e).append('\n');

@@ -1,5 +1,6 @@
 package com.amethystmod.item;
 
+import com.amethystmod.entity.HeartEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -24,8 +25,15 @@ public class Fx {
 		Box box = new Box(center.x - radius, center.y - radius, center.z - radius,
 				center.x + radius, center.y + radius, center.z + radius);
 		// the lookup returns every entity whose box touches the cube, which holds all within the radius
-		return world.getEntitiesByClass(LivingEntity.class, box,
+		List<LivingEntity> found = world.getEntitiesByClass(LivingEntity.class, box,
 				e -> distanceSq(e.getBoundingBox(), center) <= radius * radius && filter.test(e));
+		for (LivingEntity e : found) {
+			if (e instanceof HeartEntity heart) {
+				// the Heart's weak points are not living, so tell it whether this blow reaches one
+				heart.noteAreaHit(center, radius);
+			}
+		}
+		return found;
 	}
 
 	/** Squared distance from a point to the nearest point of a box (0 inside it). */

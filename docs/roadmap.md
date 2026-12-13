@@ -25,16 +25,21 @@ confirmed.
 
 ## Order
 
-1. Common systems: purified apples, healing without apples, death in boss
+0. **Done.** Commit the finished work; fix abilities that do not damage the
+   Heart's nodes.
+1. **Done.** Item rework (section 13).
+2. **Done.** New models, then the creatures' new animations (section 14).
+3. **Done**, except the proposals in sections 1 and 2. Common systems
+   (sections 1–6): purified apples, healing without apples, death in boss
    fights, Ametiriel weakening, building ban, reflection grace.
-2. Ametiriel balance.
-3. Cutscene system, then the Heart ending cutscene and Heart balance.
-4. Ruins, one by one, including fixed places and the map.
-5. Lore texts (can go alongside the ruins).
-6. Infection rework (its own plan document first).
-7. Item rework (section 13).
-
-This order is not confirmed yet.
+4. Ametiriel balance (section 7).
+5. Ruins and story: fixed places, the map and the scroll, Filan, the Centre and
+   the palace with their loot, lore texts, the Amethyst Projection
+   (sections 9, 10, 15).
+6. Infection rework (section 11, its own plan document first).
+7. Cutscene system, then the Heart ending, the end screen and Heart balance
+   (sections 8a, 8).
+8. A full playthrough and polish.
 
 ## 1. Purified apples
 
@@ -48,10 +53,15 @@ This order is not confirmed yet.
   - a lifetime limit per player.
 - About 30 in a whole playthrough, the Heart included.
 - No cooldown.
+- **Done:** no recipe, none in the tower, a few in the ruins (`ruins`,
+  `crater`, `castle`), Ricardo sells at most 8 per player before Ametiriel
+  falls and 24 in all after (14 essence each).
 - **(proposal)** No absorption refresh on every bite. Today eating apples
   back to back out-heals the boss.
 
 ## 2. Healing without apples (proposals)
+
+Not done: still proposals.
 
 - Purified weapons heal the wielder for about 10–15% of the damage they deal to
   Amethyst creatures.
@@ -71,6 +81,11 @@ Applies to the Ametiriel fights (tower and reflection) and the Heart.
 - When nobody is left in the fight, the boss resets. Arrows stuck in the player
   are removed.
 - Not in hardcore.
+- **Done** (`BossDeaths`). A totem of undying in hand still works as usual,
+  and `/kill` and the void stay final. Who falls to Ametiriel wakes in his hall
+  at the arrival point; the crack draws a player in only within 5 blocks and
+  after 3 seconds, with a line from him ("time turns back"). Who falls to the
+  Heart wakes outside the temple's south door.
 
 ## 4. Ametiriel weakening
 
@@ -82,6 +97,8 @@ Applies to the Ametiriel fights (tower and reflection) and the Heart.
 - The Heart does not weaken.
 - Lore: rewinding time drains him.
 - Hooks onto the fight reset from section 3.
+- **Done.** A defeat is a reset (nobody left for 10 seconds) after someone
+  fell; fleeing without a fall does not count.
 
 ## 5. No building on arenas
 
@@ -89,12 +106,14 @@ Applies to the Ametiriel fights (tower and reflection) and the Heart.
 - The tower hall and the temple: only while the fight is on.
 - Covers placing blocks, breaking arena blocks and buckets.
 - Creative mode is exempt.
+- **Done** (`ArenaRules`): near a boss with a fight on, within 64 blocks.
 
 ## 6. Reflection grace
 
 - After arriving, Ametiriel stands in the centre for 5 seconds while the player
   is more than 10 blocks away. If the player comes closer, he starts at once.
 - Check how far from him the player arrives.
+- **Done.** Players now land at least 12 blocks from him (it was 9).
 
 ## 7. Ametiriel balance
 
@@ -243,9 +262,13 @@ document comes first, as for the previous rework
 ## 12. Old open items
 
 - The infection painting stall at world creation (may go away with section 11).
-- Some abilities do not damage the Heart's nodes.
+- ~~Some abilities do not damage the Heart's nodes.~~ Fixed: area abilities
+  count as weak-point hits when their reach covers one.
 
 ## 13. Item rework
+
+**Done.** Amethyst armour is made of a new amethyst ingot (eight crystal blocks
+around a resonant shard); the crystal block takes nine essence.
 
 Per [progression.md](progression.md):
 
@@ -296,6 +319,11 @@ its geo JSON and textures into `assets/amethystmod/`. Notes:
     move (timed to its walking speed), attack, and the special move when its
     ability fires. This replaces the procedural animation the creatures use
     today (`GeoModel`).
+  - **Done** for Ametiriel and the six creatures. The choreography is copied to
+    `tools/mob_anims/actions.py`; `python tools/mob_anims/bake.py` writes
+    `anim/mobs/<creature>.json` (one sample per tick), played by
+    `MobAnimator`. The stalker's, weaver's and lurker's pounce now tells the
+    model (`ANIM_LEAP`). The Projection's model and clips wait for section 15.
 - The concept sheet spells the name "Аметариель"; the chosen name is
   Аметириэль.
 

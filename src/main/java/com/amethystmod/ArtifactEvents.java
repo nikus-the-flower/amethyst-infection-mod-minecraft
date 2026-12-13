@@ -16,6 +16,7 @@ import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -44,7 +45,6 @@ public class ArtifactEvents {
 
 	private static final Map<UUID, Integer> FLIGHT = new HashMap<>();
 	private static final Set<UUID> FLIGHT_ENGAGED = new HashSet<>();
-	private static final Map<UUID, Integer> BERSERK_CRASH = new HashMap<>();
 	private static boolean reducingDamage;
 
 	public static void register() {
@@ -62,14 +62,22 @@ public class ArtifactEvents {
 
 	// ---- inventory helpers -------------------------------------------------
 
+	/** Slots where an artifact that works on its own (a passive one) has to be: the hotbar and the off hand. */
+	private static final int HOTBAR = PlayerInventory.getHotbarSize();
+
+	/**
+	 * A passive artifact the player carries where it works: in the hotbar or the off hand. Passive
+	 * artifacts kept elsewhere in the inventory do nothing, so carrying them means giving up hotbar slots.
+	 */
 	public static ItemStack findArtifact(ServerPlayerEntity player, Item item) {
-		for (int i = 0; i < player.getInventory().size(); i++) {
+		for (int i = 0; i < HOTBAR; i++) {
 			ItemStack stack = player.getInventory().getStack(i);
 			if (stack.isOf(item)) {
 				return stack;
 			}
 		}
-		return ItemStack.EMPTY;
+		ItemStack off = player.getOffHandStack();
+		return off.isOf(item) ? off : ItemStack.EMPTY;
 	}
 
 	private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -128,20 +136,11 @@ public class ArtifactEvents {
 		}
 	}
 
-	public static void scheduleBerserkCrash(ServerPlayerEntity player, int ticks) {
-		BERSERK_CRASH.put(player.getUuid(), ticks);
-	}
-
 	// ---- per-tick logic ----------------------------------------------------
 
 	private static void tick(MinecraftServer server) {
 		tickFlight(server);
 		tickTimers(server, FLIGHT, (player) -> endFlight(player));
-		tickTimers(server, BERSERK_CRASH, player -> {
-			player.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 20 * 12, 1));
-			player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 20 * 12, 1));
-			player.addStatusEffect(new StatusEffectInstance(StatusEffects.HUNGER, 20 * 12, 2));
-		});
 
 		if (server.getTicks() % 10 != 0) {
 			return;
@@ -175,29 +174,18 @@ public class ArtifactEvents {
 		player.addStatusEffect(new StatusEffectInstance(effect, 60, amplifier, true, false, true));
 	}
 
-	/** Protected from the blight: the purifier's ward, or the purity amulet in the inventory. */
+	/** Protected from the blight: the purifier's ward, or the purity amulet in the hotbar. */
 	public static boolean blightProof(LivingEntity entity) {
 		return entity.hasStatusEffect(ModEffects.WARD)
 				|| (entity instanceof ServerPlayerEntity player && !findArtifact(player, ModItems.PURITY_AMULET).isEmpty());
 	}
 
 	private static void applyPassives(ServerPlayerEntity player) {
-		// one pass over the inventory for every artifact that works just by being carried
-		boolean amulet = false;
-		boolean aegisHeart = false;
-		boolean blinkRing = false;
-		for (int i = 0; i < player.getInventory().size(); i++) {
-			Item item = player.getInventory().getStack(i).getItem();
-			amulet |= item == ModItems.PURITY_AMULET;
-			aegisHeart |= item == ModItems.AEGIS_HEART;
-			blinkRing |= item == ModItems.BLINK_RING;
-		}
+		// the artifacts that work just by being carried, in the hotbar or the off hand
+		boolean amulet = !findArtifact(player, ModItems.PURITY_AMULET).isEmpty();
+		boolean blinkRing = !findArtifact(player, ModItems.BLINK_RING).isEmpty();
 		if (amulet && player.hasStatusEffect(ModEffects.BLIGHT)) {
 			player.removeStatusEffect(ModEffects.BLIGHT);
-		}
-		if (aegisHeart) {
-			passive(player, StatusEffects.RESISTANCE, 0);
-			passive(player, StatusEffects.ABSORPTION, 0);
 		}
 		if (blinkRing) {
 			passive(player, StatusEffects.SPEED, 0);
@@ -269,6 +257,10 @@ public class ArtifactEvents {
 			float armour = SPELL_ARMOUR * (1.0f - armourLeft / amount);
 			reduction = 1.0f - (1.0f - reduction) * (1.0f - armour);
 		}
+		if (source.getAttacker() instanceof com.amethystmod.entity.AmitarielEntity boss) {
+			// each defeat of the whole party weakens him (see AmitarielEntity#weakening)
+			reduction = 1.0f - (1.0f - reduction) * boss.weakeningFactor();
+		}
 		if (reduction <= 0) {
 			return true;
 		}
@@ -290,6 +282,7 @@ public class ArtifactEvents {
 		if (totem.isEmpty()) {
 			return true;
 		}
+		player.incrementStat(net.minecraft.stat.Stats.USED.getOrCreateStat(totem.getItem()));
 		totem.decrement(1);
 		FightLog.event(player, "a crystal totem saved them from " + source.getName());
 		player.setHealth(10.0f);

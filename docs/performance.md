@@ -102,7 +102,7 @@ on their own, so compare them with care.
   - the pose is copied from the main model (`GlowModels.copyPose`); the cache is cleared on resource
     reload.
 - **A simplified shadow model** (`GeoDef.toShadowModelData`, the `SHADOWLESS` rule). The Heart has
-  one (about 150 cubes instead of 354), and so do both of Amitariel's forms (151 and 206 cubes; the
+  one (about 150 cubes instead of 354), and so do both of Amitariel's forms (114 and 200 cubes; the
   orbiting shards, the spear ribbon and the halo cast no shadow).
   - Removed: runes, shard rings, glowing nodes, cubes thinner than 1.5 px.
   - Body segments of the same height are merged into one block.

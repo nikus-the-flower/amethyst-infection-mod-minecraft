@@ -37,6 +37,8 @@ public abstract class AmethystMob extends HostileEntity implements CrystalKin {
 	public static final int ANIM_CROUCH = 5;
 	public static final int ANIM_KNEEL = 6;
 	public static final int ANIM_SPIN = 7;
+	/** A pounce at the target: the creatures' leap clip. */
+	public static final int ANIM_LEAP = 8;
 
 	/** The ability goal used last, so the same one is rarely chosen twice in a row. */
 	public Object lastAbility;

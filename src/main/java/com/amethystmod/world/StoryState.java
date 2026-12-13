@@ -18,6 +18,8 @@ public class StoryState extends PersistentState {
 	public boolean altarAwakened;
 	/** Players Ricardo has already given his gift to. */
 	public final java.util.Set<java.util.UUID> gifted = new java.util.HashSet<>();
+	/** Purified apples each player has bought from Ricardo, ever (his stock is limited per player). */
+	public final java.util.Map<java.util.UUID, Integer> applesBought = new java.util.HashMap<>();
 
 	public static final PersistentState.Type<StoryState> TYPE = new PersistentState.Type<>(
 			StoryState::new, StoryState::load, null);
@@ -29,6 +31,14 @@ public class StoryState extends PersistentState {
 		state.altarAwakened = nbt.getBoolean("altarAwakened");
 		for (net.minecraft.nbt.NbtElement e : nbt.getList("gifted", net.minecraft.nbt.NbtElement.INT_ARRAY_TYPE)) {
 			state.gifted.add(net.minecraft.nbt.NbtHelper.toUuid(e));
+		}
+		NbtCompound apples = nbt.getCompound("applesBought");
+		for (String key : apples.getKeys()) {
+			try {
+				state.applesBought.put(java.util.UUID.fromString(key), apples.getInt(key));
+			} catch (IllegalArgumentException ignored) {
+				// not a player id
+			}
 		}
 		return state;
 	}
@@ -43,6 +53,9 @@ public class StoryState extends PersistentState {
 			list.add(net.minecraft.nbt.NbtHelper.fromUuid(id));
 		}
 		nbt.put("gifted", list);
+		NbtCompound apples = new NbtCompound();
+		applesBought.forEach((id, n) -> apples.putInt(id.toString(), n));
+		nbt.put("applesBought", apples);
 		return nbt;
 	}
 

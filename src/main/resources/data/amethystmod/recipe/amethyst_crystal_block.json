@@ -1,11 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "##",
-    "##"
+    "EEE",
+    "EEE",
+    "EEE"
   ],
   "key": {
-    "#": {
+    "E": {
       "item": "amethystmod:amethyst_essence"
     }
   },

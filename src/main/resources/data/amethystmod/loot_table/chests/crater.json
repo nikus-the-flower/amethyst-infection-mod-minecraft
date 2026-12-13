@@ -123,6 +123,11 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:purified_crystal_apple",
+          "weight": 2
         }
       ]
     },
@@ -143,16 +148,6 @@
         {
           "type": "minecraft:item",
           "name": "amethystmod:vampiric_shard",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:gravity_orb",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:stasis_crystal",
           "weight": 1
         }
       ]

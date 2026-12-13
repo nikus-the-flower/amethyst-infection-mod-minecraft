@@ -14,6 +14,7 @@ import java.util.Map;
  * A model built from a {@link GeoDef}. Part names decide how it animates: legs, arms, head,
  * tail, wings, tentacles and spinning/pulsing parts are posed procedurally for the model's
  * animation family ("quadruped", "biped", "raptor", "spider", "flyer", "heart", "amitariel" — the last two keyframed, see HeartAnimator and AmitarielAnimator).
+ * The creatures of the Amethyst play baked clips instead (see MobAnimator); the procedural poses remain for the rest.
  */
 public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 	private final ModelPart root;
@@ -33,6 +34,9 @@ public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 	/** The Heart's keyframe animation (anim family "heart"), null for other models. */
 	@org.jetbrains.annotations.Nullable
 	private final HeartAnimator heart;
+	/** The creatures' baked clips, null for models posed procedurally. */
+	@org.jetbrains.annotations.Nullable
+	private final MobAnimator mob;
 	/** How bright the glow layer is drawn for the entity posed last (0..1); the Heart's pulses with its beat. */
 	private float glow = 1.0f;
 
@@ -54,6 +58,7 @@ public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 		this.ordered = def.resolve(root);
 		this.amitariel = anim.equals("amitariel") ? new AmitarielAnimator(parts) : null;
 		this.heart = anim.equals("heart") ? new HeartAnimator(parts) : null;
+		this.mob = MobAnimator.create(def.name, parts);
 		if (def.hasShadowModel()) {
 			this.shadowRoot = def.toShadowModelData().createModel();
 			this.shadowParts = def.resolve(shadowRoot);
@@ -199,6 +204,11 @@ public class GeoModel<T extends MobEntity> extends SinglePartEntityModel<T> {
 		float attack = entity.handSwingProgress;
 		float chop = -MathHelper.sin(MathHelper.sqrt(attack) * (float) Math.PI);
 
+		if (mob != null) {
+			mob.apply(entity, limbAngle, limbDistance, age);
+			rot("head", pitch * 0.5f, yaw * 0.7f, 0);
+			return;
+		}
 		switch (anim) {
 			case "quadruped" -> {
 				rot("leg_fl", 1.2f * swing, 0, 0);

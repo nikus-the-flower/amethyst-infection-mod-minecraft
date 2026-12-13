@@ -77,6 +77,16 @@ public class AmitarielEntity extends BossMob {
 	private boolean met;
 	/** Ticks with nobody left to fight in his reflection; at ALONE_TICKS he goes home. */
 	private int alone;
+	/** Times the whole party fell to him (0-4): each takes 5% off the damage he deals. Rewinding time drains him. */
+	private int weakening;
+	/** Someone fell in this attempt: if nobody is left, it counts as the party's defeat. */
+	private boolean fellThisAttempt;
+	/** Ticks he waits in the centre of his reflection before he attacks, unless someone comes close. */
+	private int grace;
+	private static final int MAX_WEAKENING = 4;
+	private static final float WEAKENING_STEP = 0.05f;
+	private static final int GRACE_TICKS = 100;
+	private static final double GRACE_RANGE = 10.0;
 	private static final int ALONE_TICKS = 200;
 	/** The tick of the shattering at which his spear strikes the floor and the hall breaks. */
 	private static final int SHATTER_HIT = 40;
@@ -137,11 +147,47 @@ public class AmitarielEntity extends BossMob {
 		return state != State.DORMANT;
 	}
 
-	/** The bar shows only his name, without the title. */
+	/** The bar shows only his name, without the title, and how weakened he is. */
 	private void nameBar() {
-		if (!hasCustomName()) {
-			bar.setName(Text.translatable("title.amethystmod.amitariel"));
+		Text name = hasCustomName() ? getDisplayName() : Text.translatable("title.amethystmod.amitariel");
+		bar.setName(weakening > 0 ? Text.translatable("bossbar.amethystmod.amitariel.weakened", name, weakening * 5) : name);
+	}
+
+	/** How many times the party fell to him: his damage is 5% lower for each (see ArtifactEvents). */
+	public int weakening() {
+		return weakening;
+	}
+
+	public float weakeningFactor() {
+		return 1.0f - WEAKENING_STEP * weakening;
+	}
+
+	@Override
+	public boolean fightActive() {
+		return dying > 0 || state == State.FIGHT || state == State.TRANSFORM || state == State.SHATTER;
+	}
+
+	/** Who fell wakes in the hall, at the travellers' arrival point, a few steps from the crack. */
+	@Override
+	public net.minecraft.world.TeleportTarget fallenReturn(ServerWorld world, ServerPlayerEntity player) {
+		ServerWorld overworld = world.getServer().getOverworld();
+		com.amethystmod.world.TowerState tower = com.amethystmod.world.TowerState.get(overworld);
+		if (tower.built) {
+			com.amethystmod.world.TowerDesign design = new com.amethystmod.world.TowerDesign(tower.baseY);
+			return new net.minecraft.world.TeleportTarget(overworld, Vec3d.ofBottomCenter(design.arrivalPos()), Vec3d.ZERO, 180.0f, 0.0f,
+					net.minecraft.world.TeleportTarget.NO_OP);
 		}
+		return super.fallenReturn(world, player);
+	}
+
+	@Override
+	public void playerFell(ServerPlayerEntity player) {
+		fellThisAttempt = true;
+	}
+
+	@Override
+	public String fightNote() {
+		return weakening > 0 ? "weakened: his damage -" + weakening * 5 + "% after " + weakening + " defeats of the party" : "not weakened";
 	}
 
 	@Override
@@ -388,11 +434,27 @@ public class AmitarielEntity extends BossMob {
 		if (fighters(50).isEmpty() && age % 100 == 0) {
 			heal(10.0f);
 		}
-		if (Reflection.isIn(world)) {
-			alone = fighters(80).isEmpty() ? alone + 1 : 0;
-			if (alone >= ALONE_TICKS) {
-				goHome(world);
-				return;
+		// nobody left in the fight (they fell or fled): he goes home, whole again
+		alone = fighters(Reflection.isIn(world) ? 80 : 50).isEmpty() ? alone + 1 : 0;
+		if (alone >= ALONE_TICKS) {
+			goHome(world);
+			return;
+		}
+		if (grace > 0) {
+			// just through the mirror: he lets them look around first, unless someone comes close
+			grace--;
+			getNavigation().stop();
+			faceNearestPlayer();
+			if (fighters(GRACE_RANGE).isEmpty()) {
+				if (grace > 0) {
+					setTarget(null);
+					return;
+				}
+			}
+			grace = 0;
+			for (ServerPlayerEntity p : fighters(40)) {
+				setTarget(p);
+				break;
 			}
 		}
 		if (action == ACT_SPIN) {
@@ -603,15 +665,28 @@ public class AmitarielEntity extends BossMob {
 		Fx.particles(world, ModParticles.PRISM_FLARE, getPos().add(0, 1.5, 0), 60, 1.2, 0.2);
 		Cutscenes.shake(world, getPos(), 40, 1.5f, 14);
 		play(ANIM_SPREAD, 20);
-		for (ServerPlayerEntity p : fighters(40)) {
-			setTarget(p);
-			break;
-		}
+		grace = GRACE_TICKS;
 	}
 
 	/** Nobody is left to fight in his reflection: he returns to his hall, whole again, and waits. */
 	private void goHome(ServerWorld world) {
 		alone = 0;
+		grace = 0;
+		if (fellThisAttempt) {
+			// the whole party fell: he rewinds the fight, and it costs him
+			fellThisAttempt = false;
+			if (weakening < MAX_WEAKENING) {
+				weakening++;
+				Text text = Text.translatable("message.amethystmod.amitariel.weakened", weakening * 5).formatted(Formatting.LIGHT_PURPLE, Formatting.ITALIC);
+				net.minecraft.world.TeleportTarget home = Reflection.home(world.getServer(), 0);
+				for (ServerPlayerEntity p : world.getServer().getPlayerManager().getPlayerList()) {
+					if ((p.getWorld() == home.world() && p.squaredDistanceTo(home.pos()) < 80 * 80) || p.getWorld() == world) {
+						p.sendMessage(text, false);
+					}
+				}
+			}
+			nameBar();
+		}
 		action = ACT_NONE;
 		lungeTicks = 0;
 		state = State.DORMANT;
@@ -640,6 +715,8 @@ public class AmitarielEntity extends BossMob {
 			bar.setColor(BossBar.Color.RED);
 		}
 		met = nbt.getBoolean("Met");
+		weakening = Math.min(MAX_WEAKENING, nbt.getInt("Weakening"));
+		nameBar();
 	}
 
 	@Override
@@ -648,6 +725,7 @@ public class AmitarielEntity extends BossMob {
 		nbt.putBoolean("Fighting", state == State.FIGHT || state == State.TRANSFORM);
 		nbt.putInt("Phase", getPhase());
 		nbt.putBoolean("Met", met);
+		nbt.putInt("Weakening", weakening);
 	}
 
 	// ---- self-test hooks -------------------------------------------------------------------
@@ -839,7 +917,7 @@ public class AmitarielEntity extends BossMob {
 
 		@Override
 		public boolean canStart() {
-			return action != ACT_NONE || dying > 0 || state == State.SHATTER;
+			return action != ACT_NONE || dying > 0 || state == State.SHATTER || grace > 0;
 		}
 
 		@Override

@@ -4,6 +4,29 @@ Newest version first.
 
 ## Unreleased
 
+### Items
+- Sixteen items are gone: the Flame Brand, Frost Edge, Storm Blade and Void Edge, the crystal hammer, the flame and frost staffs, the Aegis Heart, Thunder Shard, Gravity Orb, Stasis Crystal and Berserker Core, the flame and frost crystals, the portal core and the heart core. Their recipes, loot entries and pages in the guide went with them.
+- Jaybee Talis's hammer is now called Raskat. Ricardo sells it for 64 essence; it can no longer be crafted.
+- Purified armour, the Purifier's Blade and the purified spear come only from the woken altar, for free: no recipe, no loot. Purified amethyst too comes only from the altar once it works; before that, look for it in the ruins.
+- Amethyst armour is made of a new material, the amethyst ingot: eight amethyst crystal blocks around a resonant shard. A helmet or boots take one ingot, a chestplate or leggings two, the rest is essence. The crystal block now takes nine essence (was four), and the amethyst tools are made of crystal blocks instead of essence.
+- No more recipes for the prism scepter, the blink ring, the vampiric shard, the crystal totem, the purified apple or the amethyst wings. The scepter's beam does half damage (3 every 4 ticks).
+- The Purity Amulet is only Ricardo's gift: it no longer turns up in tower chests. Tower chests no longer hold purified armour, the Purifier's Blade, purified apples or the hammer either.
+- Ricardo takes essence but never sells anything of the amethyst: he no longer buys gold or diamonds for essence and no longer sells crystal arrows, the blink ring, the gravity orb or the stasis crystal. He now sells the vampiric shard (40 essence) and Raskat (64). A Ricardo from an older world forgets his old offers and makes the new ones.
+- Artifacts that work on their own (the Purity Amulet, the Purity Aegis, the vampiric shard, the crystal totem, the blink ring's speed) work only from the hotbar or the off hand, not from anywhere in the inventory.
+- The crystal bow has a new look: all crystal, no wood.
+
+### Boss fights
+- Falling in a boss fight no longer ends your run (except in hardcore). The killing blow is cancelled: you wake at the arena's entrance with full health, keep everything you carry, and get back what you used up in the fight: food, potions, totems, ender pearls, and an arrow for each shot. A totem of undying in your hand still saves you as usual. The fight report counts the fall.
+- Who falls to Amitariel wakes in his hall. The crack in the hall now draws you into his reflection only when you step close to it (5 blocks) and stand there for 3 seconds; he speaks first. Who falls to the Heart wakes outside the temple's south door.
+- Each time the whole party falls to Amitariel and he resets, turning time back costs him: his damage drops by 5%, down to 20% after four defeats. The boss bar and the fight report show it.
+- After the fall into the reflection Amitariel waits 5 seconds in the centre before he attacks, unless someone comes within 10 blocks. You now land at least 12 blocks from him.
+- No building in the reflection, and none near a boss while its fight is on (the hall, the temple): no placing or breaking blocks, no buckets. Creative mode is exempt.
+- Purified apples: Ricardo sells each player at most 8 before Amitariel falls and 24 in all after. A few can be found in the ruins.
+
+### Creatures
+- New models for Amitariel's two forms and for the stalker, weaver, shard walker, lurker, geode colossus and drifter.
+- The six creatures play baked animation clips instead of the old procedural swing: idle and movement blended by speed (the move clip follows their steps), a melee blow when they strike, and their ability: the stalker's and the lurker's leap, the weaver's lunge, the walker's fan of shards, the colossus's slam, the drifter's volley. The weaver rears up while it hunts you standing still, and the drifter banks into its turns.
+
 ### Fight log
 - Every boss fight now writes a report to `amethystmod/fights/<date>_<boss>.txt` (and to the log): for each attack, how often it was aimed at you, hit, missed and was blocked, with the damage before and after armour and the biggest single hit; your swings and blows that landed, the damage you dealt with each weapon, healing, your lowest health, deaths and what killed you, items used, your gear, and the boss's phases over time. It ends when the boss dies, vanishes or resets, or everyone dies or leaves; each attempt gets its own report. Blight damage is listed apart, and the killing blow is counted.
 
@@ -18,11 +41,11 @@ Newest version first.
 
 ### Fixes
 - The Heart now drops its experience: its long death scene outlasted the game's memory of who struck it.
-- Sword passives (Storm Blade lightning, Purifier's Blade bonus against the amethyst) were swallowed by the target's hurt immunity right after the sword's own blow. They now land in full, credited to the wielder (Looting and kill credit work).
-- Frost Edge's nova, the Purifier's flash and the Talis hammer are credited to the player.
-- The Talis hammer no longer hurts other players.
-- The Thunder Shard's bolts are only light and thunder: they no longer set the ground on fire and burn drops. Its own damage is unchanged.
-- The Blink Ring and the Void Edge's step stop at the first wall in the way instead of passing through it.
+- The Purifier's Blade's bonus against the amethyst was swallowed by the target's hurt immunity right after the sword's own blow. It now lands in full, credited to the wielder (Looting and kill credit work).
+- The Purifier's flash and the hammer Raskat are credited to the player.
+- Raskat no longer hurts other players.
+- The Blink Ring stops at the first wall in the way instead of passing through it.
+- Area abilities (Raskat, the spears, the amethyst blade, crystal arrows and others) now count as weak-point hits on the Heart when their reach covers a weak point, and the nodes at its roots are its weak points in its first phase. Area abilities only look for living targets, so they found the body but never the nodes, and did a fraction of their damage.
 - Crystal arrows' shards hit amethyst creatures too.
 - The amethyst shield strikes back only at blows it really stopped, at most twice a second.
 - Ward (purified set) heals once a second, as intended; it fired twice a second.

@@ -120,6 +120,22 @@ public class AbilityGoals {
 		}
 	}
 
+	/** The vanilla pounce, which also tells the model to play its leap. */
+	public static class Pounce extends net.minecraft.entity.ai.goal.PounceAtTargetGoal {
+		private final AmethystMob mob;
+
+		public Pounce(AmethystMob mob, float velocity) {
+			super(mob, velocity);
+			this.mob = mob;
+		}
+
+		@Override
+		public void start() {
+			super.start();
+			mob.play(AmethystMob.ANIM_LEAP, 16);
+		}
+	}
+
 	/** Fires a fan of crystal shards at the target. */
 	public static class ShootShards extends Windup {
 		private final double minDist;

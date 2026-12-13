@@ -88,17 +88,19 @@ public class HeartEntity extends BossMob {
 	private static final int[] OPEN_WINDOW = {0, 80, 70, 60, 40};
 	/** Health of each phase: when one bar is emptied, the next phase starts with a full one. */
 	private static final float[] STAGE_HEALTH = {200, 200, 250, 300, 400};
+	private static final double[][] NODES = {{4.6, 0.9, 0}, {-4.6, 0.9, 0}, {0, 0.9, 4.6}, {0, 0.9, -4.6}};
 	/**
-	 * Weak points of phases 2 and 3, as offsets from the Heart's feet (phase 1 uses the node entities,
-	 * phase 4 the whole body). Phase 2: wounds where the lower armour plates fell off, front and back.
+	 * Weak points of phases 1 to 3, as offsets from the Heart's feet (phase 4 uses the whole body).
+	 * Phase 1: the nodes at its roots, which are also entities of their own, so a direct blow can
+	 * land on them; listing them here lets blows, projectiles and area abilities that strike the body
+	 * near a node count too. Phase 2: wounds where the lower armour plates fell off, front and back.
 	 * Phase 3: crystal veins hanging under its belly.
 	 */
-	private static final double[][][] WEAK = {{}, {},
+	private static final double[][][] WEAK = {{}, NODES,
 			{{1.6, 4.6, -2.6}, {-1.6, 4.6, -2.6}, {1.6, 4.6, 2.6}, {-1.6, 4.6, 2.6}},
 			{{2.4, 2.6, 0}, {-2.4, 2.6, 0}, {0, 2.6, 2.0}, {0, 2.6, -2.0}},
 			{}};
 	private static final BossBar.Color[] COLORS = {BossBar.Color.BLUE, BossBar.Color.PURPLE, BossBar.Color.PINK, BossBar.Color.RED, BossBar.Color.RED};
-	private static final double[][] NODES = {{4.6, 0.9, 0}, {-4.6, 0.9, 0}, {0, 0.9, 4.6}, {0, 0.9, -4.6}};
 	static final double ARENA = 30.0;
 	private static final int INTRO_TICKS = 140;
 	private static final int DEATH_TICKS = 120;
@@ -118,6 +120,8 @@ public class HeartEntity extends BossMob {
 	private boolean introDone;
 	private boolean pylonsSpawned;
 	private boolean fromNode;
+	/** World time of the last area ability whose reach covered a weak point (see {@link #noteAreaHit}). */
+	private long areaWeakHit = Long.MIN_VALUE;
 	private final UUID[] nodeIds = new UUID[NODES.length];
 	private final List<Vec3d> spots = new ArrayList<>();
 	private final Map<UUID, Integer> lastHit = new HashMap<>();
@@ -225,6 +229,11 @@ public class HeartEntity extends BossMob {
 		}
 	}
 
+	/** Self-test only: opens or closes the shells at once. */
+	public void setOpenForTest(boolean open) {
+		setOpen(open);
+	}
+
 	public boolean isVulnerable() {
 		return getStage() >= 1 && transition == 0 && dying == 0;
 	}
@@ -283,6 +292,20 @@ public class HeartEntity extends BossMob {
 		}
 	}
 
+	/**
+	 * Called when an area ability that reaches the Heart is about to strike: if its reach also covers
+	 * a weak point, the blows it deals this tick count as weak-point hits. Area abilities look for
+	 * living targets, so they find the body but never the node entities.
+	 */
+	public void noteAreaHit(Vec3d center, double radius) {
+		for (Vec3d point : weakPoints()) {
+			if (point.squaredDistanceTo(center) <= (radius + 0.65) * (radius + 0.65)) {
+				areaWeakHit = getWorld().getTime();
+				return;
+			}
+		}
+	}
+
 	private void closedHint(DamageSource source) {
 		if (source.getAttacker() instanceof ServerPlayerEntity player && hintCooldown <= 0) {
 			hintCooldown = 60;
@@ -337,7 +360,7 @@ public class HeartEntity extends BossMob {
 		}
 		int stage = getStage();
 		if (!fromNode && stage < 4) {
-			if (stage >= 2 && hitsWeakPoint(source)) {
+			if (stage >= 1 && (areaWeakHit == getWorld().getTime() || hitsWeakPoint(source))) {
 				if (!isOpen()) {
 					closedHint(source);
 					return false;
@@ -684,6 +707,26 @@ public class HeartEntity extends BossMob {
 		}
 		play(AN_IDLE, 0);
 		cooldown = 30;
+	}
+
+	@Override
+	public boolean fightActive() {
+		return dying > 0 || intro > 0 || needsReset();
+	}
+
+	/** Who fell wakes outside the temple's south door, beyond the reach of the fight (so it can reset). */
+	@Override
+	public net.minecraft.world.TeleportTarget fallenReturn(ServerWorld world, ServerPlayerEntity player) {
+		BlockPos door = new BlockPos(0, com.amethystmod.world.TempleDesign.FLOOR_Y + 6, com.amethystmod.world.TempleDesign.ARENA_RADIUS + 10);
+		BlockPos at = door;
+		for (int dy = 0; dy < 14; dy++) {
+			BlockPos p = door.down(dy);
+			if (world.getBlockState(p.down()).isSolidBlock(world, p.down()) && world.getBlockState(p).isAir() && world.getBlockState(p.up()).isAir()) {
+				at = p;
+				break;
+			}
+		}
+		return new net.minecraft.world.TeleportTarget(world, Vec3d.ofBottomCenter(at), Vec3d.ZERO, 180.0f, 0.0f, net.minecraft.world.TeleportTarget.NO_OP);
 	}
 
 	private boolean needsReset() {

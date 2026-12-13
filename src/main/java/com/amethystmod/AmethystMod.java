@@ -32,6 +32,8 @@ public class AmethystMod implements ModInitializer {
 		ModItems.register();
 		ModItemGroups.register();
 		ArtifactEvents.register();
+		BossDeaths.register();
+		ArenaRules.register();
 		StoryEvents.register();
 		com.amethystmod.world.TowerBuilder.register();
 		com.amethystmod.world.StoryState.register();
@@ -40,7 +42,6 @@ public class AmethystMod implements ModInitializer {
 		com.amethystmod.world.feature.AmethystFeatures.register();
 		SelfTest.register();
 		com.amethystmod.entity.Cutscenes.register();
-		com.amethystmod.item.CrystalHammerItem.register();
 		com.amethystmod.item.AmitarielSpearItem.register();
 		InfectionManager.register();
 		CoreManager.register();

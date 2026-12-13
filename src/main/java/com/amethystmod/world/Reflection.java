@@ -68,6 +68,13 @@ public final class Reflection {
 	private static Vec3d origin;
 	private static long collapseAt = -1;
 	private static int stray;
+	/** Players standing at the crack in the hall while he fights, and how long they have stood there. */
+	private static final java.util.Map<java.util.UUID, Integer> waiting = new java.util.HashMap<>();
+	/** How close to the crack a player must come to be drawn in, and how long it takes (ticks). */
+	private static final double DRAW_RADIUS = 5.0;
+	/** The least distance from him at which a player lands in the reflection. */
+	private static final double ARRIVAL_MIN = 12.0;
+	private static final int DRAW_TICKS = 60;
 
 	private Reflection() {
 	}
@@ -115,11 +122,11 @@ public final class Reflection {
 		double x = -rel.x * SPREAD;
 		double z = rel.z * SPREAD;
 		double r = Math.sqrt(x * x + z * z);
-		if (r < 5) {
-			// not on top of him
-			double a = player.getRandom().nextDouble() * Math.PI * 2;
-			x = Math.cos(a) * 9;
-			z = Math.sin(a) * 9;
+		if (r < ARRIVAL_MIN) {
+			// not on top of him: beyond the reach of his grace (he waits while everyone is 10+ blocks away)
+			double a = r < 1 ? player.getRandom().nextDouble() * Math.PI * 2 : Math.atan2(z, x);
+			x = Math.cos(a) * ARRIVAL_MIN;
+			z = Math.sin(a) * ARRIVAL_MIN;
 		} else if (r > RADIUS - 4) {
 			x *= (RADIUS - 4) / r;
 			z *= (RADIUS - 4) / r;
@@ -234,15 +241,35 @@ public final class Reflection {
 					boss.requestTeleport(0.5, FLOOR + 1, 0.5);
 				}
 			}
-			// the crack in the hall stays open while he fights: whoever steps in falls through
+			// the crack in the hall stays open while he fights: whoever steps up to it (a latecomer, or one
+			// who fell and woke in the hall) hears him, and a moment later falls through
 			ServerWorld from = originWorld == null ? null : server.getWorld(originWorld);
 			if (from != null && origin != null) {
+				java.util.Set<java.util.UUID> near = new java.util.HashSet<>();
 				for (ServerPlayerEntity player : List.copyOf(from.getPlayers())) {
 					Vec3d d = player.getPos().subtract(origin);
-					if (d.x * d.x + d.z * d.z < 12 * 12 && d.y > -3 && d.y < 16 && !player.isSpectator()) {
+					double r2 = d.x * d.x + d.z * d.z;
+					boolean drawn = waiting.containsKey(player.getUuid());
+					double reach = drawn ? DRAW_RADIUS + 3 : DRAW_RADIUS;
+					if (r2 >= reach * reach || d.y <= -3 || d.y >= 16 || player.isSpectator()) {
+						continue;
+					}
+					near.add(player.getUuid());
+					int stood = waiting.merge(player.getUuid(), 10, Integer::sum);
+					if (stood == 10) {
+						player.sendMessage(net.minecraft.text.Text.empty()
+								.append(Text.translatable("entity.amethystmod.amitariel.short").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD))
+								.append(Text.literal(": ").formatted(Formatting.GRAY))
+								.append(Text.translatable("message.amethystmod.amitariel.rewind").formatted(Formatting.LIGHT_PURPLE, Formatting.ITALIC)), false);
+						from.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.HOSTILE, 1.5f, 0.6f);
+					}
+					Fx.particles(from, ModParticles.PRISM_FLARE, player.getPos().add(0, 1, 0), 4, 0.4, 0.05);
+					if (stood >= DRAW_TICKS) {
+						waiting.remove(player.getUuid());
 						pull(player, true);
 					}
 				}
+				waiting.keySet().retainAll(near);
 				Fx.particles(from, ModParticles.PRISM_FLARE, origin.add(0, 0.2, 0), 6, 3.0, 0.02);
 			}
 		} else if (collapseAt < 0 && !inside.isEmpty()) {

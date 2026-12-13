@@ -79,6 +79,7 @@ public final class SelfTest {
 	private static final Map<String, Integer> biomeColors = new HashMap<>();
 	private static final Map<String, Integer> biomeCounts = new HashMap<>();
 	private static HeartEntity heart;
+	private static ServerPlayerEntity fallDummy;
 	private static final int[] STAGE_END = {1300, 2400, 3500, 7000};
 	private static HeartEntity.Move lastMove = HeartEntity.Move.NONE;
 
@@ -679,6 +680,26 @@ public final class SelfTest {
 			log("Amitariel test: +40 ticks, " + amitariel.debugState() + ", phantom spears "
 					+ world.getEntitiesByType(ModEntities.PHANTOM_SPEAR, amitariel.getBoundingBox().expand(40), e -> true).size());
 		}
+		if (t == 300) {
+			// a player who falls in the fight is spared: whole again, at the entrance, with what they used up back
+			FakePlayer fall = FakePlayer.get(world, new GameProfile(UUID.nameUUIDFromBytes("amethyst-dummy-fall".getBytes(StandardCharsets.UTF_8)), "DummyFall"));
+			fall.refreshPositionAndAngles(amitariel.getX() + 3, amitariel.getY(), amitariel.getZ(), 0, 0);
+			fall.getInventory().clear();
+			fall.getInventory().insertStack(new net.minecraft.item.ItemStack(net.minecraft.item.Items.COOKED_BEEF, 4));
+			fall.damage(world.getDamageSources().mobAttack(amitariel), 1.0f);
+			fall.getInventory().getStack(0).decrement(1);
+			fall.incrementStat(net.minecraft.stat.Stats.USED.getOrCreateStat(net.minecraft.item.Items.COOKED_BEEF));
+			// a fake player cannot be hurt: the death is handed to the handler as the game would
+			fall.setHealth(0.0f);
+			boolean dies = BossDeaths.allowDeath(fall, world.getDamageSources().mobAttack(amitariel), 1000.0f);
+			fallDummy = fall;
+			log("Death test: after a lethal blow the death goes ahead " + dies + ", health " + fall.getHealth());
+		}
+		if (t == 303 && fallDummy != null) {
+			log("Death test: two ticks later at " + fallDummy.getBlockPos() + " in " + fallDummy.getWorld().getRegistryKey().getValue()
+					+ ", beef " + fallDummy.getInventory().count(net.minecraft.item.Items.COOKED_BEEF) + " (had 4, ate 1; a fake player keeps no statistics, so 3 here), "
+					+ "fight active " + amitariel.fightActive() + ", building banned there " + BossDeaths.fightNear(world, amitariel.getBlockPos()));
+		}
 		if (amitTicks == 0) {
 			log("Amitariel test: done, " + amitariel.debugState() + ", alive " + amitariel.isAlive() + ", phantom spears left "
 					+ world.getEntitiesByType(ModEntities.PHANTOM_SPEAR, amitariel.getBoundingBox().expand(40), e -> true).size());
@@ -737,19 +758,29 @@ public final class SelfTest {
 				.add(target.subtract(heart.getPos()).multiply(1, 0, 1).normalize().multiply(2.5));
 		dummy.refreshPositionAndAngles(stand.x, stand.y, stand.z, 0, 0);
 		dummy.lookAt(net.minecraft.command.argument.EntityAnchorArgumentType.EntityAnchor.EYES, target);
+		boolean wasOpen = heart.isOpen();
+		heart.setOpenForTest(true);
 		float before = heart.getHealth();
 		heart.timeUntilRegen = 0;
 		heart.damage(world.getDamageSources().playerAttack(dummy), 10.0f);
 		float aimed = before - heart.getHealth();
-		// a blow on the body away from every weak point: from the side, aimed high
-		dummy.refreshPositionAndAngles(heart.getX() + 6, heart.getY() - 1, heart.getZ(), 0, 0);
+		// a blow on the body away from every weak point: from the side, level with the top of the body
+		dummy.refreshPositionAndAngles(heart.getX() + 6, heart.getY() + 8, heart.getZ(), 0, 0);
 		dummy.lookAt(net.minecraft.command.argument.EntityAnchorArgumentType.EntityAnchor.EYES, heart.getPos().add(0, 9.5, 0));
 		before = heart.getHealth();
 		heart.timeUntilRegen = 0;
 		heart.damage(world.getDamageSources().playerAttack(dummy), 10.0f);
 		float body = before - heart.getHealth();
-		log("probe stage " + heart.getStage() + " open=" + heart.isOpen() + " weak points " + points.size()
-				+ ": aimed hit took " + aimed + ", body hit took " + body);
+		// an area ability centred on the weak point: it finds the body, and must count as a weak-point hit
+		before = heart.getHealth();
+		heart.timeUntilRegen = 0;
+		for (net.minecraft.entity.LivingEntity e : com.amethystmod.item.Fx.around(world, target, 3.0, t -> t == heart)) {
+			e.damage(world.getDamageSources().playerAttack(dummy), 10.0f);
+		}
+		float area = before - heart.getHealth();
+		heart.setOpenForTest(wasOpen);
+		log("probe stage " + heart.getStage() + " (opened for the probe) weak points " + points.size()
+				+ ": aimed hit took " + aimed + ", body hit took " + body + ", area hit on a weak point took " + area);
 	}
 
 	// ---- balance table -----------------------------------------------------------------------

@@ -51,16 +51,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "amethystmod:flame_crystal",
-          "weight": 4
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:frost_crystal",
-          "weight": 4
-        },
-        {
-          "type": "minecraft:item",
           "name": "amethystmod:brilliant_amethyst",
           "weight": 6,
           "functions": [
@@ -138,31 +128,6 @@
         },
         {
           "type": "minecraft:item",
-          "name": "amethystmod:flame_brand",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:frost_edge",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:storm_blade",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:void_edge",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:purifier_blade",
-          "weight": 3
-        },
-        {
-          "type": "minecraft:item",
           "name": "amethystmod:crystal_bow",
           "weight": 3
         },
@@ -170,16 +135,6 @@
           "type": "minecraft:item",
           "name": "amethystmod:amethyst_shield",
           "weight": 3
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:flame_staff",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:frost_staff",
-          "weight": 2
         },
         {
           "type": "minecraft:item",
@@ -205,26 +160,6 @@
           "type": "minecraft:item",
           "name": "amethystmod:amethyst_boots",
           "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:purified_helmet",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:purified_chestplate",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:purified_leggings",
-          "weight": 2
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:purified_boots",
-          "weight": 2
         }
       ]
     },
@@ -237,11 +172,6 @@
         }
       ],
       "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:aegis_heart",
-          "weight": 1
-        },
         {
           "type": "minecraft:item",
           "name": "amethystmod:amethyst_wings",
@@ -259,43 +189,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "amethystmod:berserker_core",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:stasis_crystal",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:gravity_orb",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
           "name": "amethystmod:crystal_totem",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:thunder_shard",
-          "weight": 1
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.3
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:purity_amulet",
           "weight": 1
         }
       ]
@@ -336,11 +230,6 @@
               }
             }
           ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:purified_crystal_apple",
-          "weight": 1
         },
         {
           "type": "minecraft:item",

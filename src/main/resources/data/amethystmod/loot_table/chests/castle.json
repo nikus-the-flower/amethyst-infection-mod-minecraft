@@ -114,6 +114,11 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "amethystmod:purified_crystal_apple",
+          "weight": 2
         }
       ]
     },
@@ -128,47 +133,12 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "amethystmod:aegis_heart",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
           "name": "amethystmod:amethyst_wings",
           "weight": 1
         },
         {
           "type": "minecraft:item",
-          "name": "amethystmod:berserker_core",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:thunder_shard",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
           "name": "amethystmod:crystal_totem",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:flame_brand",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:frost_edge",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:storm_blade",
-          "weight": 1
-        },
-        {
-          "type": "minecraft:item",
-          "name": "amethystmod:void_edge",
           "weight": 1
         }
       ]

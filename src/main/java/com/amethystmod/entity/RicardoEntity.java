@@ -20,7 +20,6 @@ import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -103,6 +102,7 @@ public class RicardoEntity extends MerchantEntity {
 		}
 		switch (action) {
 			case "trade" -> {
+				stockApples(player);
 				setCustomer(player);
 				sendOffers(player, getDisplayName(), 1);
 			}
@@ -132,23 +132,37 @@ public class RicardoEntity extends MerchantEntity {
 	@Override
 	protected void fillRecipes() {
 		TradeOfferList offers = getOffers();
-		// essence for gold and diamonds
-		offers.add(offer(Items.DIAMOND, 1, new ItemStack(ModItems.AMETHYST_ESSENCE, 24)));
-		offers.add(offer(Items.GOLD_INGOT, 4, new ItemStack(ModItems.AMETHYST_ESSENCE, 12)));
+		// he takes essence to purify it, but never sells anything of the amethyst
 		// food
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 8, new ItemStack(ModItems.CEREAL_WITH_MILK)));
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 5, new ItemStack(ModItems.COUNTRY_POTATOES)));
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 6, new ItemStack(ModItems.PURIFIED_CRYSTAL_BREAD, 2)));
-		offers.add(offer(ModItems.AMETHYST_ESSENCE, 14, new ItemStack(ModItems.PURIFIED_CRYSTAL_APPLE)));
+		offers.add(offer(ModItems.AMETHYST_ESSENCE, APPLE_PRICE, new ItemStack(ModItems.PURIFIED_CRYSTAL_APPLE)));
 		// odds and ends
-		offers.add(offer(ModItems.AMETHYST_ESSENCE, 10, new ItemStack(ModItems.CRYSTAL_ARROW, 16)));
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 2, new ItemStack(ModItems.GUIDE_BOOK)));
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 20, LoreItem.create("ricardo_journal")));
-		// the simpler artifacts
-		offers.add(offer(ModItems.AMETHYST_ESSENCE, 40, new ItemStack(ModItems.BLINK_RING)));
+		// things of the old world
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 40, new ItemStack(ModItems.VAMPIRIC_SHARD)));
-		offers.add(offer(ModItems.AMETHYST_ESSENCE, 48, new ItemStack(ModItems.GRAVITY_ORB)));
-		offers.add(offer(ModItems.AMETHYST_ESSENCE, 48, new ItemStack(ModItems.STASIS_CRYSTAL)));
+		offers.add(offer(ModItems.AMETHYST_ESSENCE, 64, new ItemStack(ModItems.TALIS_HAMMER)));
+	}
+
+	/** Purified apples one player may buy from him, ever: few before Amitariel falls, more after. */
+	public static final int APPLES_BEFORE = 8;
+	public static final int APPLES_AFTER = 24;
+	private static final int APPLE_PRICE = 14;
+
+	/** His apples are few: the offer shows what is left for this player. */
+	private void stockApples(ServerPlayerEntity player) {
+		StoryState story = StoryState.get(player.getServer());
+		int limit = story.amitarielDefeated ? APPLES_AFTER : APPLES_BEFORE;
+		int bought = Math.min(limit, story.applesBought.getOrDefault(player.getUuid(), 0));
+		TradeOfferList offers = getOffers();
+		for (int i = 0; i < offers.size(); i++) {
+			if (offers.get(i).getSellItem().isOf(ModItems.PURIFIED_CRYSTAL_APPLE)) {
+				offers.set(i, new TradeOffer(new TradedItem(ModItems.AMETHYST_ESSENCE, APPLE_PRICE), java.util.Optional.empty(),
+						new ItemStack(ModItems.PURIFIED_CRYSTAL_APPLE), bought, limit, 0, 0.0f, 0));
+			}
+		}
 	}
 
 	private static TradeOffer offer(net.minecraft.item.ItemConvertible pay, int count, ItemStack sell) {
@@ -157,6 +171,11 @@ public class RicardoEntity extends MerchantEntity {
 
 	@Override
 	protected void afterUsing(TradeOffer offer) {
+		if (offer.getSellItem().isOf(ModItems.PURIFIED_CRYSTAL_APPLE) && getCustomer() instanceof ServerPlayerEntity buyer) {
+			StoryState story = StoryState.get(buyer.getServer());
+			story.applesBought.merge(buyer.getUuid(), 1, Integer::sum);
+			story.markDirty();
+		}
 		playSound(SoundEvents.ENTITY_VILLAGER_TRADE, 0.8f, 0.9f);
 	}
 

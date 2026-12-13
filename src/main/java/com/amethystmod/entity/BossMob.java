@@ -102,6 +102,27 @@ public abstract class BossMob extends AmethystMob {
 		return "melee";
 	}
 
+	/** Whether a fight is on: a player who falls in it is spared (see BossDeaths), and nobody may build near it. */
+	public boolean fightActive() {
+		return false;
+	}
+
+	/** Where a player who fell in this fight wakes up: the entrance of the arena. */
+	public net.minecraft.world.TeleportTarget fallenReturn(ServerWorld world, ServerPlayerEntity player) {
+		return new net.minecraft.world.TeleportTarget(world.getServer().getOverworld(),
+				net.minecraft.util.math.Vec3d.ofBottomCenter(world.getServer().getOverworld().getSpawnPos()),
+				net.minecraft.util.math.Vec3d.ZERO, player.getYaw(), 0.0f, net.minecraft.world.TeleportTarget.NO_OP);
+	}
+
+	/** A player fell in this fight and was spared. */
+	public void playerFell(ServerPlayerEntity player) {
+	}
+
+	/** For the fight log: a note on the boss's state worth reporting, or an empty string. */
+	public String fightNote() {
+		return "";
+	}
+
 	/** For the fight log: the phase the fight is in (1 = first). */
 	public int fightPhase() {
 		return 1;

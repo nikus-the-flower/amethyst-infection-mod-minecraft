@@ -2,7 +2,6 @@ package com.amethystmod.entity;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.entity.ai.goal.PounceAtTargetGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -29,7 +28,7 @@ public class StalkerEntity extends AmethystMob {
 	@Override
 	protected void initGoals() {
 		goalSelector.add(1, new SwimGoal(this));
-		goalSelector.add(2, new PounceAtTargetGoal(this, 0.45f));
+		goalSelector.add(2, new AbilityGoals.Pounce(this, 0.45f));
 		goalSelector.add(3, new MeleeAttackGoal(this, 1.2, true));
 		initIdle();
 		initTargets();
