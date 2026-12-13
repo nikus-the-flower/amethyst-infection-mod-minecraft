@@ -15,6 +15,9 @@ Newest version first.
 - Artifacts that work on their own (the Purity Amulet, the Purity Aegis, the vampiric shard, the crystal totem, the blink ring's speed) work only from the hotbar or the off hand, not from anywhere in the inventory.
 - The crystal bow has a new look: all crystal, no wood.
 
+- New: the Axe of the Great Gnome, Kelhun's axe. It hits like netherite with extra knockback and cuts wood fast. Tap right-click to sweep all around; hold it to see a golden arc to the spot you look at (up to 16 blocks) and release to leap there: the landing hurts and throws back the enemies within 4 blocks, and the leap costs no fall damage. Sneak to strip logs. Ricardo sells it for 96 essence and tells you whose it was.
+- New: the Sword of the Silver Order. Right-click opens a half-second parry: a melee blow or a projectile from in front does no harm and throws the attacker back (bosses stand their ground); spells, explosions and blows from behind go through. Ricardo sells it for 48 essence.
+
 ### Boss fights
 - Falling in a boss fight no longer ends your run (except in hardcore). The killing blow is cancelled: you wake at the arena's entrance with full health, keep everything you carry, and get back what you used up in the fight: food, potions, totems, ender pearls, and an arrow for each shot. A totem of undying in your hand still saves you as usual. The fight report counts the fall.
 - Who falls to Amitariel wakes in his hall. The crack in the hall now draws you into his reflection only when you step close to it (5 blocks) and stand there for 3 seconds; he speaks first. Who falls to the Heart wakes outside the temple's south door.

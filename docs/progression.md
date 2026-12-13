@@ -122,7 +122,10 @@ trades, models and textures, language keys, compendium pages, the self-test
 balance table, advancements, and any mob ability that reuses their effects.
 Worlds from 0.2.0 simply lose these items.
 
-## New items for Ricardo (proposals)
+## New items for Ricardo
+
+Done (2026-12-13): both are in the game. A missed parry costs a 1 second
+cooldown, a caught one 1.5 seconds.
 
 Not amethyst, so they fit Ricardo's shop.
 

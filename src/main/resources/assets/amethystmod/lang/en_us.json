@@ -371,5 +371,15 @@
   "bossbar.amethystmod.amitariel.weakened": "%s (weakened %s%%)",
   "message.amethystmod.boss.fell": "You fell... and wake at the entrance, whole again. Time has turned back for you.",
   "message.amethystmod.boss.fell_returned": "You fell... and wake at the entrance, whole again, with what you used up in the fight back in your bag.",
-  "message.amethystmod.arena.no_build": "The amethyst will not let you build here."
+  "message.amethystmod.arena.no_build": "The amethyst will not let you build here.",
+  "item.amethystmod.gnome_axe": "Axe of the Great Gnome",
+  "item.amethystmod.gnome_axe.tooltip": "Tap right-click: a sweep all around. Hold: aim a leap, release to land on your foes.",
+  "guide.amethystmod.gnome_axe.title": "Axe of the Great Gnome",
+  "guide.amethystmod.gnome_axe.text": "Kelhun's axe, made of gnome steel: it hits like netherite, throws foes back, cuts wood faster than any other axe and all but never wears out. Tap right-click: the axe sweeps all around you (1 second cooldown). Hold right-click: a golden arc shows where you will land, up to 16 blocks away; release to leap there. The landing hurts the enemies within 4 blocks and throws them back (bosses stand their ground), and the leap never costs fall damage (5 seconds cooldown). Sneak and right-click a log to strip it. Ricardo sells it for 96 essence.",
+  "item.amethystmod.silver_order_sword": "Sword of the Silver Order",
+  "item.amethystmod.silver_order_sword.tooltip": "Right-click: parry. A blow or an arrow from in front does no harm, and the attacker is thrown back.",
+  "guide.amethystmod.silver_order_sword.title": "Sword of the Silver Order",
+  "guide.amethystmod.silver_order_sword.text": "A sword of the Silver Order, the few but strong knights who stood against Amethyst from the day it appeared. Right-click opens a parry for half a second: a melee blow or a projectile from in front that lands in it does no harm, and the attacker is thrown back (bosses stand their ground). Spells, explosions and blows from behind cannot be parried. After a parry that caught a blow, the next one is ready in 1.5 seconds; after one that caught nothing, in 1 second. Ricardo sells it for 48 essence.",
+  "message.amethystmod.ricardo.gnome_axe": "That was my teacher's axe. Kelhun... my teacher, and my good friend. It has hung on my wall long enough: you need it more than I do now.",
+  "message.amethystmod.ricardo.silver_order_sword": "The Silver Order. Few of them, but every one worth a regiment. Carry it well: they would have wanted someone to."
 }

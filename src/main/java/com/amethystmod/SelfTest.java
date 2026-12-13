@@ -636,8 +636,19 @@ public final class SelfTest {
 			dummy.refreshPositionAndAngles(ricardo.get(0).getX() + 1, ricardo.get(0).getY(), ricardo.get(0).getZ(), 0, 0);
 			ricardo.get(0).act(dummy, "gift");
 			log("Ricardo's gift: amulet " + dummy.getInventory().contains(new net.minecraft.item.ItemStack(com.amethystmod.item.ModItems.PURITY_AMULET))
-					+ ", offers " + ricardo.get(0).getOffers().size());
+					+ ", offers " + ricardo.get(0).getOffers().size()
+					+ ", sells the gnome axe " + ricardo.get(0).getOffers().stream().anyMatch(o -> o.getSellItem().isOf(com.amethystmod.item.ModItems.GNOME_AXE))
+					+ ", the Silver Order sword " + ricardo.get(0).getOffers().stream().anyMatch(o -> o.getSellItem().isOf(com.amethystmod.item.ModItems.SILVER_ORDER_SWORD)));
 		}
+		// the gnome axe's leap: the arc it shows must end where it lands
+		StringBuilder leaps = new StringBuilder();
+		net.minecraft.util.math.Vec3d from = new net.minecraft.util.math.Vec3d(0, 64, 0);
+		for (net.minecraft.util.math.Vec3d to : List.of(new net.minecraft.util.math.Vec3d(3, 64, 0), new net.minecraft.util.math.Vec3d(10, 64, 4),
+				new net.minecraft.util.math.Vec3d(15, 58, 0), new net.minecraft.util.math.Vec3d(8, 69, -6))) {
+			List<net.minecraft.util.math.Vec3d> path = com.amethystmod.item.GnomeAxeItem.path(from, to);
+			leaps.append(String.format(" %.2f", path.get(path.size() - 1).distanceTo(to)));
+		}
+		log("Gnome axe leaps: miss in blocks for 3, 11, 16 down 6, 10 up 5:" + leaps);
 	}
 
 	/** Fights Amitariel in his hall with a dummy: each new move is played once, then he is left be. */

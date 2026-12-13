@@ -31,6 +31,9 @@ public class AmethystMod implements ModInitializer {
 		ModArmorMaterials.register();
 		ModItems.register();
 		ModItemGroups.register();
+		// the parry first, so a parried blow never reaches the other damage hooks
+		com.amethystmod.item.SilverSwordItem.register();
+		com.amethystmod.item.GnomeAxeItem.register();
 		ArtifactEvents.register();
 		BossDeaths.register();
 		ArenaRules.register();

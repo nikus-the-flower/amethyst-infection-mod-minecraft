@@ -10,7 +10,13 @@ import java.util.function.Supplier;
 
 public enum ModToolMaterials implements ToolMaterial {
 	AMETHYST(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 2200, 9.0f, 3.5f, 25,
-			() -> Ingredient.ofItems(ModItems.AMETHYST_ESSENCE));
+			() -> Ingredient.ofItems(ModItems.AMETHYST_ESSENCE)),
+	/** Kelhun's axe: gnome steel, all but unbreakable, and it bites through wood like nothing else. */
+	GNOME_STEEL(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 6000, 16.0f, 4.0f, 18,
+			() -> Ingredient.ofItems(net.minecraft.item.Items.NETHERITE_INGOT)),
+	/** The Silver Order's swords. */
+	ORDER_SILVER(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 2400, 8.0f, 3.5f, 22,
+			() -> Ingredient.ofItems(net.minecraft.item.Items.IRON_INGOT));
 
 	private final TagKey<Block> inverseTag;
 	private final int durability;

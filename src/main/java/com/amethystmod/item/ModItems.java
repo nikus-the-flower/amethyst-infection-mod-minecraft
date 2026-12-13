@@ -78,6 +78,20 @@ public class ModItems {
 	public static final Item TALIS_HAMMER = register("talis_hammer", new TalisHammerItem(
 			new Item.Settings().maxCount(1).maxDamage(1200).rarity(Rarity.EPIC).attributeModifiers(hammerAttributes(10.0, -3.0))));
 
+	/** Kelhun's axe (Ricardo sells it): tap use for a sweep, hold it to aim a leap. */
+	public static final Item GNOME_AXE = register("gnome_axe", new GnomeAxeItem(ModToolMaterials.GNOME_STEEL,
+			new Item.Settings().rarity(Rarity.EPIC).attributeModifiers(AttributeModifiersComponent.builder()
+					.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, new EntityAttributeModifier(Identifier.ofVanilla("base_attack_damage"),
+							10.0, EntityAttributeModifier.Operation.ADD_VALUE), net.minecraft.component.type.AttributeModifierSlot.MAINHAND)
+					.add(EntityAttributes.GENERIC_ATTACK_SPEED, new EntityAttributeModifier(Identifier.ofVanilla("base_attack_speed"),
+							-3.0, EntityAttributeModifier.Operation.ADD_VALUE), net.minecraft.component.type.AttributeModifierSlot.MAINHAND)
+					.add(EntityAttributes.GENERIC_ATTACK_KNOCKBACK, new EntityAttributeModifier(Identifier.of(AmethystMod.MOD_ID, "gnome_axe_knockback"),
+							1.5, EntityAttributeModifier.Operation.ADD_VALUE), net.minecraft.component.type.AttributeModifierSlot.MAINHAND)
+					.build())));
+	/** The Sword of the Silver Order (Ricardo sells it): use opens a short parry window. */
+	public static final Item SILVER_ORDER_SWORD = register("silver_order_sword", new SilverSwordItem(ModToolMaterials.ORDER_SILVER,
+			new Item.Settings().rarity(Rarity.EPIC).attributeModifiers(SwordItem.createAttributeModifiers(ModToolMaterials.ORDER_SILVER, 4, -2.4f))));
+
 	// Relic swords: each has an on-hit effect and a right-click ability
 	public static final Item PURIFIER_BLADE = sword("purifier_blade", 3, SwordAbilities::purifierHit, 140, SwordAbilities::purgingFlash);
 

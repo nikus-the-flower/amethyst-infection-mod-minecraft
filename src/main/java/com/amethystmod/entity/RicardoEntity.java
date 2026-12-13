@@ -148,6 +148,10 @@ public class RicardoEntity extends MerchantEntity {
 		// things of the old world
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 40, new ItemStack(ModItems.VAMPIRIC_SHARD)));
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 64, new ItemStack(ModItems.TALIS_HAMMER)));
+		offers.add(new TradeOffer(new TradedItem(ModItems.AMETHYST_ESSENCE, 48), new ItemStack(ModItems.SILVER_ORDER_SWORD), 999, 0, 0.0f));
+		// his teacher's axe, the dearest thing he has
+		offers.add(new TradeOffer(new TradedItem(ModItems.AMETHYST_ESSENCE, 64), java.util.Optional.of(new TradedItem(ModItems.AMETHYST_ESSENCE, 32)),
+				new ItemStack(ModItems.GNOME_AXE), 0, 999, 0, 0.0f, 0));
 	}
 
 	/** Purified apples one player may buy from him, ever: few before Amitariel falls, more after. */
@@ -180,7 +184,22 @@ public class RicardoEntity extends MerchantEntity {
 			story.applesBought.merge(buyer.getUuid(), 1, Integer::sum);
 			story.markDirty();
 		}
+		if (getCustomer() instanceof ServerPlayerEntity buyer) {
+			if (offer.getSellItem().isOf(ModItems.GNOME_AXE)) {
+				say(buyer, "message.amethystmod.ricardo.gnome_axe");
+			} else if (offer.getSellItem().isOf(ModItems.SILVER_ORDER_SWORD)) {
+				say(buyer, "message.amethystmod.ricardo.silver_order_sword");
+			}
+		}
 		playSound(SoundEvents.ENTITY_VILLAGER_TRADE, 0.8f, 0.9f);
+	}
+
+	/** A line of his in the chat, to one player. */
+	private static void say(ServerPlayerEntity player, String key) {
+		player.sendMessage(net.minecraft.text.Text.empty()
+				.append(net.minecraft.text.Text.translatable("entity.amethystmod.ricardo").formatted(net.minecraft.util.Formatting.GOLD, net.minecraft.util.Formatting.BOLD))
+				.append(net.minecraft.text.Text.literal(": ").formatted(net.minecraft.util.Formatting.GRAY))
+				.append(net.minecraft.text.Text.translatable(key).formatted(net.minecraft.util.Formatting.YELLOW, net.minecraft.util.Formatting.ITALIC)), false);
 	}
 
 	@Override

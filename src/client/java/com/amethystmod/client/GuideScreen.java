@@ -70,6 +70,8 @@ public class GuideScreen extends Screen {
 			new Entry("crescent_blade", "weapons", null, ModItems.CRESCENT_BLADE, "crescent_blade"),
 			new Entry("purified_spear", "weapons", null, ModItems.PURIFIED_SPEAR),
 			new Entry("talis_hammer", "weapons", null, ModItems.TALIS_HAMMER),
+			new Entry("gnome_axe", "weapons", null, ModItems.GNOME_AXE),
+			new Entry("silver_order_sword", "weapons", null, ModItems.SILVER_ORDER_SWORD),
 			new Entry("crystal_bow", "weapons", null, ModItems.CRYSTAL_BOW, "crystal_bow", "crystal_arrow"),
 			new Entry("amethyst_shield", "weapons", null, ModItems.AMETHYST_SHIELD, "amethyst_shield"),
 
