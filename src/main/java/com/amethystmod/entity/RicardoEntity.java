@@ -102,6 +102,9 @@ public class RicardoEntity extends MerchantEntity {
 		}
 		switch (action) {
 			case "trade" -> {
+				// his goods are rebuilt each time, so a Ricardo from an older version sells today's goods at today's prices
+				getOffers().clear();
+				fillRecipes();
 				stockApples(player);
 				setCustomer(player);
 				sendOffers(player, getDisplayName(), 1);
@@ -136,7 +139,8 @@ public class RicardoEntity extends MerchantEntity {
 		// food
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 8, new ItemStack(ModItems.CEREAL_WITH_MILK)));
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 5, new ItemStack(ModItems.COUNTRY_POTATOES)));
-		offers.add(offer(ModItems.AMETHYST_ESSENCE, 6, new ItemStack(ModItems.PURIFIED_CRYSTAL_BREAD, 2)));
+		// purified bread is the everyday food of the fight: cheap and plentiful
+		offers.add(offer(ModItems.AMETHYST_ESSENCE, 3, new ItemStack(ModItems.PURIFIED_CRYSTAL_BREAD, 3)));
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, APPLE_PRICE, new ItemStack(ModItems.PURIFIED_CRYSTAL_APPLE)));
 		// odds and ends
 		offers.add(offer(ModItems.AMETHYST_ESSENCE, 2, new ItemStack(ModItems.GUIDE_BOOK)));

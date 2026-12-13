@@ -29,7 +29,7 @@ confirmed.
    Heart's nodes.
 1. **Done.** Item rework (section 13).
 2. **Done.** New models, then the creatures' new animations (section 14).
-3. **Done**, except the proposals in sections 1 and 2. Common systems
+3. **Done.** Common systems
    (sections 1–6): purified apples, healing without apples, death in boss
    fights, Ametiriel weakening, building ban, reflection grace.
 4. Ametiriel balance (section 7).
@@ -56,12 +56,13 @@ confirmed.
 - **Done:** no recipe, none in the tower, a few in the ruins (`ruins`,
   `crater`, `castle`), Ricardo sells at most 8 per player before Ametiriel
   falls and 24 in all after (14 essence each).
-- **(proposal)** No absorption refresh on every bite. Today eating apples
-  back to back out-heals the boss.
+- **Done:** Absorption lasts 10 seconds and another apple does not renew it
+  while it lasts (eating apples back to back out-healed the boss).
 
-## 2. Healing without apples (proposals)
+## 2. Healing without apples
 
-Not done: still proposals.
+Done: the purified weapons heal 12% (first point) and purified bread is
+cheap at Ricardo (third point). The Ward point was not taken.
 
 - Purified weapons heal the wielder for about 10–15% of the damage they deal to
   Amethyst creatures.

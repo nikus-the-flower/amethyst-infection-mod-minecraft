@@ -21,7 +21,9 @@ Newest version first.
 - Each time the whole party falls to Amitariel and he resets, turning time back costs him: his damage drops by 5%, down to 20% after four defeats. The boss bar and the fight report show it.
 - After the fall into the reflection Amitariel waits 5 seconds in the centre before he attacks, unless someone comes within 10 blocks. You now land at least 12 blocks from him.
 - No building in the reflection, and none near a boss while its fight is on (the hall, the temple): no placing or breaking blocks, no buckets. Creative mode is exempt.
-- Purified apples: Ricardo sells each player at most 8 before Amitariel falls and 24 in all after. A few can be found in the ruins.
+- Purified apples: Ricardo sells each player at most 8 before Amitariel falls and 24 in all after. A few can be found in the ruins. Their Absorption lasts 10 seconds (was 2 minutes), and another apple does not renew it while it lasts, so eating apples back to back no longer out-heals a boss.
+- Healing without apples: the Purifier's Blade and the purified spear give you back 12% of the damage they deal to creatures of the Amethyst as health. Purified bread is the everyday food: Ricardo sells three for 3 essence (was two for 6).
+- Ricardo rebuilds his goods each time you trade, so one from an older version sells today's goods at today's prices.
 
 ### Creatures
 - New models for Amitariel's two forms and for the stalker, weaver, shard walker, lurker, geode colossus and drifter.

@@ -58,6 +58,23 @@ public class ArtifactEvents {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(ArtifactEvents::allowDamage);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(ArtifactEvents::allowDeath);
 		ServerLivingEntityEvents.AFTER_DEATH.register(ArtifactEvents::afterDeath);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register(ArtifactEvents::afterDamage);
+	}
+
+	/** Share of the damage dealt to the amethyst's creatures that a purified weapon gives back as health. */
+	public static final float PURIFIED_LIFESTEAL = 0.12f;
+
+	/** Purified weapons (the Purifier's Blade, the purified spear) heal the wielder for part of what they deal to the amethyst. */
+	private static void afterDamage(LivingEntity victim, DamageSource source, float baseTaken, float taken, boolean blocked) {
+		if (blocked || taken <= 0 || !(victim instanceof com.amethystmod.entity.CrystalKin)
+				|| !(source.getAttacker() instanceof ServerPlayerEntity player) || !player.isAlive()) {
+			return;
+		}
+		boolean purified = player.getMainHandStack().isOf(ModItems.PURIFIER_BLADE)
+				|| player.getMainHandStack().isOf(ModItems.PURIFIED_SPEAR) || player.getOffHandStack().isOf(ModItems.PURIFIED_SPEAR);
+		if (purified) {
+			player.heal(taken * PURIFIED_LIFESTEAL);
+		}
 	}
 
 	// ---- inventory helpers -------------------------------------------------

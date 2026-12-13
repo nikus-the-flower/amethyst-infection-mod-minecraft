@@ -114,8 +114,7 @@ public class ModItems {
 	// Food
 	public static final Item PURIFIED_CRYSTAL_APPLE = register("purified_crystal_apple", new CrystalFoodItem(new Item.Settings()
 			.rarity(Rarity.RARE).food(new FoodComponent.Builder().nutrition(4).saturationModifier(1.2f).alwaysEdible()
-					.statusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 200, 1), 1.0f)
-					.statusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 2400, 0), 1.0f).build()), true, Formatting.AQUA));
+					.statusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 200, 1), 1.0f).build()), true, Formatting.AQUA));
 	public static final Item PURIFIED_CRYSTAL_BREAD = register("purified_crystal_bread", new CrystalFoodItem(new Item.Settings()
 			.food(new FoodComponent.Builder().nutrition(7).saturationModifier(0.9f)
 					.statusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 100, 0), 1.0f).build()), true, Formatting.AQUA));
