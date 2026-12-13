@@ -47,6 +47,21 @@ public class Fx {
 		}).toList();
 	}
 
+	/**
+	 * How far {@code entity} can move along {@code dir}, up to {@code max} blocks, before its box first runs into a
+	 * block: teleports stop at the first wall instead of jumping through it or into the floor.
+	 */
+	public static double clearReach(net.minecraft.world.World world, Entity entity, Vec3d dir, double max) {
+		double reach = 0;
+		for (double d = 0.5; d <= max + 1e-6; d += 0.5) {
+			if (!world.isSpaceEmpty(entity, entity.getBoundingBox().offset(dir.multiply(d)))) {
+				break;
+			}
+			reach = d;
+		}
+		return reach;
+	}
+
 	/** Damages without the usual knockback: the target keeps the velocity it had. */
 	public static void hurtNoKnockback(LivingEntity target, net.minecraft.entity.damage.DamageSource source, float amount) {
 		Vec3d before = target.getVelocity();

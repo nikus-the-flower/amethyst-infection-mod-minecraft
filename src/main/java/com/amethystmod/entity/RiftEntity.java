@@ -78,6 +78,10 @@ public class RiftEntity extends Entity {
 		if (age % 60 == 0) {
 			server.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.BLOCK_PORTAL_AMBIENT, SoundCategory.AMBIENT, 0.6f, 0.6f);
 		}
+		if (server.getRegistryKey() != AmethystWorld.WORLD) {
+			// the other side gets its landing spots ready while the rift opens, not when someone steps in
+			AmethystWorld.prepareArrivals(server.getServer(), random);
+		}
 		if (openness(0) < 1.0f) {
 			return;
 		}

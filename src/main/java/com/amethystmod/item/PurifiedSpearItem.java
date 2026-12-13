@@ -37,6 +37,12 @@ import java.util.UUID;
  * whatever you look at. Then it needs to rest.
  */
 public class PurifiedSpearItem extends Item {
+	/** As enchantable at the table as amethyst tools (a plain item would get nothing there). */
+	@Override
+	public int getEnchantability() {
+		return 15;
+	}
+
 	public static final int ULTRA_AT = 200;
 	private static final int EVERY = 7;
 	private static final int VOLLEY = 18;

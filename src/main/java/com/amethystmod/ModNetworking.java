@@ -116,12 +116,28 @@ public final class ModNetworking {
 		}
 	}
 
+	/**
+	 * Server to client: the light behind Amitariel's breaking mirror fills the view over {@code rise} ticks, holds
+	 * while the other world loads (in place of the loading screen), then fades over {@code fade} ticks.
+	 */
+	public record MirrorShatter(int rise, int fade) implements CustomPayload {
+		public static final Id<MirrorShatter> ID = new Id<>(Identifier.of(AmethystMod.MOD_ID, "mirror_shatter"));
+		public static final PacketCodec<RegistryByteBuf, MirrorShatter> CODEC = PacketCodec.tuple(
+				PacketCodecs.VAR_INT, MirrorShatter::rise, PacketCodecs.VAR_INT, MirrorShatter::fade, MirrorShatter::new);
+
+		@Override
+		public Id<? extends CustomPayload> getId() {
+			return ID;
+		}
+	}
+
 	private ModNetworking() {
 	}
 
 	public static void register() {
 		PayloadTypeRegistry.playS2C().register(FxBatch.ID, FxBatch.CODEC);
 		PayloadTypeRegistry.playS2C().register(CameraShake.ID, CameraShake.CODEC);
+		PayloadTypeRegistry.playS2C().register(MirrorShatter.ID, MirrorShatter.CODEC);
 		PayloadTypeRegistry.playS2C().register(RicardoDialog.ID, RicardoDialog.CODEC);
 		PayloadTypeRegistry.playC2S().register(RicardoAction.ID, RicardoAction.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(RicardoAction.ID, (payload, context) -> {

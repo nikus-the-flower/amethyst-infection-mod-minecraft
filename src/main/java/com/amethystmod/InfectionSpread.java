@@ -91,10 +91,29 @@ public class InfectionSpread {
 	}
 
 	/** Burns the infection out of a few random blocks around {@code center}, shattering crystals too. */
+	/**
+	 * The tower, the temple and the reflection are built of the amethyst on purpose (their floors and crystals
+	 * belong to the boss arenas): purification leaves them alone.
+	 */
+	public static boolean builtByTheMod(ServerWorld world, BlockPos pos) {
+		if (com.amethystmod.world.Reflection.isIn(world)) {
+			return true;
+		}
+		long r2 = (long) pos.getX() * pos.getX() + (long) pos.getZ() * pos.getZ();
+		if (world.getRegistryKey() == com.amethystmod.world.AmethystWorld.WORLD) {
+			return r2 <= (long) (com.amethystmod.world.TempleDesign.ISLAND_RADIUS + 4) * (com.amethystmod.world.TempleDesign.ISLAND_RADIUS + 4);
+		}
+		return world.getRegistryKey() == net.minecraft.world.World.OVERWORLD
+				&& r2 <= (long) (com.amethystmod.world.TowerDesign.REACH + 4) * (com.amethystmod.world.TowerDesign.REACH + 4);
+	}
+
 	public static void purgeAround(ServerWorld world, BlockPos center, int radius, Random random, int attempts) {
 		for (int i = 0; i < attempts; i++) {
 			BlockPos pos = center.add(random.nextBetween(-radius, radius),
 					random.nextBetween(-radius, radius), random.nextBetween(-radius, radius));
+			if (builtByTheMod(world, pos)) {
+				continue;
+			}
 			BlockState state = world.getBlockState(pos);
 			BlockState clean = cleanse(state);
 			if (clean != null) {

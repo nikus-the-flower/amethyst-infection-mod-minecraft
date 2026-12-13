@@ -24,6 +24,8 @@ import net.minecraft.world.World;
 public abstract class AmethystMob extends HostileEntity implements CrystalKin {
 	/** World time at which the current pose ends: sent once per pose instead of a countdown every tick. */
 	private static final TrackedData<Long> ACTION_END = DataTracker.registerData(AmethystMob.class, TrackedDataHandlerRegistry.LONG);
+	/** World time at which the current pose started: lets a model play a keyframe clip, not just a fixed pose. */
+	private static final TrackedData<Long> ACTION_START = DataTracker.registerData(AmethystMob.class, TrackedDataHandlerRegistry.LONG);
 	private static final TrackedData<Integer> ANIM = DataTracker.registerData(AmethystMob.class, TrackedDataHandlerRegistry.INTEGER);
 
 	// Animation poses the models know (see GeoModel). ACTION_END says when the pose is over.
@@ -38,6 +40,8 @@ public abstract class AmethystMob extends HostileEntity implements CrystalKin {
 
 	/** The ability goal used last, so the same one is rarely chosen twice in a row. */
 	public Object lastAbility;
+	/** Self-test only: its abilities wait to be started by the test instead of choosing themselves. */
+	public boolean scripted;
 
 	protected AmethystMob(EntityType<? extends HostileEntity> type, World world) {
 		super(type, world);
@@ -47,6 +51,7 @@ public abstract class AmethystMob extends HostileEntity implements CrystalKin {
 	protected void initDataTracker(DataTracker.Builder builder) {
 		super.initDataTracker(builder);
 		builder.add(ACTION_END, 0L);
+		builder.add(ACTION_START, 0L);
 		builder.add(ANIM, 0);
 	}
 
@@ -63,8 +68,23 @@ public abstract class AmethystMob extends HostileEntity implements CrystalKin {
 		return dataTracker.get(ANIM);
 	}
 
-	/** Starts a pose for {@code ticks} ticks. */
+	/** World time at which the current pose started, and at which it ends (0 when none runs). */
+	public long getActionStart() {
+		return dataTracker.get(ACTION_START);
+	}
+
+	public long getActionEnd() {
+		return dataTracker.get(ACTION_END);
+	}
+
+	/**
+	 * Starts a pose for {@code ticks} ticks. Playing the pose that is already running only moves its end
+	 * (the whirl refreshes its pose every tick), so the start is not sent again.
+	 */
 	public void play(int anim, int ticks) {
+		if (anim != getAnim() || getAction() <= 0) {
+			dataTracker.set(ACTION_START, getWorld().getTime());
+		}
 		dataTracker.set(ANIM, anim);
 		setAction(ticks);
 	}

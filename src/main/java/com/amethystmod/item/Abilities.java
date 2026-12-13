@@ -53,18 +53,18 @@ public class Abilities {
 	public static boolean blink(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
 		Vec3d look = player.getRotationVec(1.0f);
 		Vec3d from = player.getPos();
-		for (double dist = 14.0; dist >= 1.0; dist -= 0.5) {
-			Vec3d offset = look.multiply(dist);
-			if (world.isSpaceEmpty(player, player.getBoundingBox().offset(offset))) {
-				Fx.particles(world, ParticleTypes.PORTAL, from.add(0, 1, 0), 40, 0.4, 0.5);
-				player.requestTeleport(from.x + offset.x, from.y + offset.y, from.z + offset.z);
-				player.fallDistance = 0;
-				Fx.particles(world, ParticleTypes.REVERSE_PORTAL, player.getPos().add(0, 1, 0), 40, 0.4, 0.2);
-				Fx.sound(world, player, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.2f);
-				return true;
-			}
+		// up to the first wall in the way: no passing through walls or into the floor
+		double reach = Fx.clearReach(world, player, look, 14.0);
+		if (reach < 1.0) {
+			return false;
 		}
-		return false;
+		Vec3d offset = look.multiply(reach);
+		Fx.particles(world, ParticleTypes.PORTAL, from.add(0, 1, 0), 40, 0.4, 0.5);
+		player.requestTeleport(from.x + offset.x, from.y + offset.y, from.z + offset.z);
+		player.fallDistance = 0;
+		Fx.particles(world, ParticleTypes.REVERSE_PORTAL, player.getPos().add(0, 1, 0), 40, 0.4, 0.2);
+		Fx.sound(world, player, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.2f);
+		return true;
 	}
 
 	/** Berserker Core: a burst of power with a price afterwards (see ArtifactEvents). */
@@ -136,7 +136,8 @@ public class Abilities {
 			LightningEntity bolt = EntityType.LIGHTNING_BOLT.create(world);
 			if (bolt != null) {
 				bolt.refreshPositionAfterTeleport(target.x, target.y, target.z);
-				bolt.setChanneler(player);
+				// only light and thunder: real bolts set the ground on fire and burn the drops
+				bolt.setCosmetic(true);
 				world.spawnEntity(bolt);
 			}
 		}

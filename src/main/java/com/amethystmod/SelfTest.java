@@ -45,6 +45,8 @@ import java.util.UUID;
 public final class SelfTest {
 	/** Fake players used as boss targets during the test (empty otherwise). */
 	public static final List<ServerPlayerEntity> DUMMIES = new ArrayList<>();
+	/** Balance table: armoured stand-ins the bosses aim area attacks at (empty outside the self-test). */
+	public static final List<net.minecraft.entity.LivingEntity> STAND_INS = new ArrayList<>();
 	private static final boolean ENABLED = Boolean.getBoolean("amethystmod.selftest");
 	private static final int MAP_RADIUS = Integer.getInteger("amethystmod.selftest.radius", 192);
 	private static final File OUT = new File("selftest");
@@ -67,6 +69,9 @@ public final class SelfTest {
 	private static int amitTicks;
 	private static ServerPlayerEntity amitDummy;
 	private static com.amethystmod.entity.AmitarielEntity amitariel;
+	/** The reflection test, after his moves: ticks left (the hall shatters, he dies there, everyone comes back). */
+	private static int reflTicks;
+	private static final int REFL_TICKS = 260;
 	private static int ticks;
 	private static int mapRow;
 	private static BufferedImage map;
@@ -110,6 +115,17 @@ public final class SelfTest {
 		ticks++;
 		if (amitTicks > 0) {
 			amitarielTick(server.getOverworld());
+		}
+		if (reflTicks > 0) {
+			reflectionTick(server);
+		}
+		if (balTicks > 0) {
+			balanceTick(server.getOverworld());
+		}
+		if (finishing && amitTicks <= 0 && reflTicks <= 0 && balTicks <= 0) {
+			finishing = false;
+			finish(server);
+			return;
 		}
 		if (coreTicks > 0) {
 			coreTick();
@@ -165,6 +181,10 @@ public final class SelfTest {
 			}
 			case 2 -> {
 				if (ticks == 60) {
+					// the tower rift has been open all along, so its landing spots should be ready: no waiting
+					long t0 = System.nanoTime();
+					net.minecraft.util.math.Vec3d arrival = AmethystWorld.findArrival(amethyst, amethyst.getRandom());
+					log("rift arrival chosen in " + (System.nanoTime() - t0) / 1_000_000 + " ms at " + BlockPos.ofFloored(arrival));
 					startFight(amethyst);
 					phase = 3;
 					ticks = 0;
@@ -625,8 +645,17 @@ public final class SelfTest {
 		List<com.amethystmod.entity.AmitarielEntity> found = world.getEntitiesByType(ModEntities.AMITARIEL,
 				new Box(-20, design.baseY, -20, 20, design.topY(), 20), e -> true);
 		if (found.isEmpty()) {
-			log("Amitariel test: no Amitariel");
-			return;
+			// a world from an earlier run: he fell there already, so summon him on his dais again
+			com.amethystmod.entity.AmitarielEntity boss = ModEntities.AMITARIEL.create(world);
+			if (boss == null) {
+				log("Amitariel test: no Amitariel");
+				return;
+			}
+			BlockPos at = design.riftPos();
+			boss.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			world.spawnEntity(boss);
+			found = List.of(boss);
+			log("Amitariel test: summoned him at " + at);
 		}
 		amitariel = found.get(0);
 		FakePlayer dummy = FakePlayer.get(world, new GameProfile(UUID.nameUUIDFromBytes("amethyst-dummy-amitariel".getBytes(StandardCharsets.UTF_8)), "DummyA"));
@@ -653,9 +682,49 @@ public final class SelfTest {
 		if (amitTicks == 0) {
 			log("Amitariel test: done, " + amitariel.debugState() + ", alive " + amitariel.isAlive() + ", phantom spears left "
 					+ world.getEntitiesByType(ModEntities.PHANTOM_SPEAR, amitariel.getBoundingBox().expand(40), e -> true).size());
-			DUMMIES.remove(amitDummy);
-			amitDummy.discard();
-			world.setChunkForced(0, 0, false);
+			// then the fight moves into his reflection
+			amitDummy.refreshPositionAndAngles(amitariel.getX() + 6, amitariel.getY(), amitariel.getZ() + 2, 0, 0);
+			amitariel.debugShatter();
+			reflTicks = REFL_TICKS;
+			log("Reflection test: the hall cracks, " + amitariel.debugState());
+		}
+	}
+
+	private static void reflectionTick(MinecraftServer server) {
+		reflTicks--;
+		int t = REFL_TICKS - reflTicks;
+		ServerWorld overworld = server.getOverworld();
+		ServerWorld refl = com.amethystmod.world.Reflection.world(server);
+		if (t == 95) {
+			if (refl == null) {
+				log("Reflection test: FAILED, no reflection world");
+				reflTicks = 1;
+				return;
+			}
+			List<com.amethystmod.entity.AmitarielEntity> there = refl.getEntitiesByType(ModEntities.AMITARIEL,
+					new Box(-60, 0, -60, 60, 256, 60), e -> true);
+			log("Reflection test: +95 ticks, amitariel in the reflection " + there.size() + ", left in the hall "
+					+ overworld.getEntitiesByType(ModEntities.AMITARIEL, amitDummy.getBoundingBox().expand(40), e -> true).size()
+					+ ", dummy in " + amitDummy.getWorld().getRegistryKey().getValue() + " at " + amitDummy.getBlockPos()
+					+ ", disc centre " + refl.getBlockState(new BlockPos(0, com.amethystmod.world.Reflection.FLOOR - 1, 0)).getBlock()
+					+ ", disc edge " + refl.getBlockState(new BlockPos(20, com.amethystmod.world.Reflection.FLOOR - 1, 0)).getBlock());
+			if (!there.isEmpty()) {
+				amitariel = there.get(0);
+				log("Reflection test: " + amitariel.debugState());
+				amitariel.debugDie();
+			}
+		}
+		if (reflTicks == 0) {
+			ServerPlayerEntity d = amitDummy;
+			log("Reflection test: done, dummy in " + d.getWorld().getRegistryKey().getValue() + " at " + d.getBlockPos()
+					+ ", amitariel alive in the reflection " + (refl == null ? -1 : refl.getEntitiesByType(ModEntities.AMITARIEL,
+					new Box(-60, 0, -60, 60, 256, 60), e -> e.isAlive()).size())
+					+ ", items in the hall " + overworld.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,
+					new Box(com.amethystmod.world.AmethystWorld.towerReturn(overworld), com.amethystmod.world.AmethystWorld.towerReturn(overworld)).expand(6), e -> true).size()
+					+ ", players left in the reflection " + (refl == null ? -1 : refl.getPlayers().size()));
+			DUMMIES.remove(d);
+			d.discard();
+			overworld.setChunkForced(0, 0, false);
 		}
 	}
 
@@ -683,7 +752,213 @@ public final class SelfTest {
 				+ ": aimed hit took " + aimed + ", body hit took " + body);
 	}
 
+	// ---- balance table -----------------------------------------------------------------------
+
+	/** The armour the stand-ins wear: each column of the balance table. */
+	private static final String[] KITS = {"none", "diamond", "diamond P4", "netherite P4", "amethyst", "purified", "purified P4"};
+	/** How far the stand-in stands from Amitariel for each attack, and how long each attack is given to play out. */
+	private static final Map<String, double[]> SETUP = Map.of(
+			"melee", new double[]{2.0, 30}, "Lunge", new double[]{10, 120}, "Whirl", new double[]{2.5, 110},
+			"Leap", new double[]{10, 100}, "Pillars", new double[]{8, 80}, "Spears", new double[]{12, 220},
+			"ShootShards", new double[]{12, 110}, "Storm", new double[]{8, 110}, "Blink", new double[]{8, 70});
+	private static final int BAL_Y = 300;
+	private static boolean balanceDone;
+	private static int balTicks;
+	private static final List<com.amethystmod.entity.AmitarielEntity> balBosses = new ArrayList<>();
+	private static final List<net.minecraft.entity.mob.MobEntity> balStandIns = new ArrayList<>();
+	private static final List<BlockPos> balCentres = new ArrayList<>();
+	private static final List<com.amethystmod.entity.AbilityGoals.Windup> balGoals = new ArrayList<>();
+	/** The attacks in order, each played in phase 1 then 2: index = phase * attacks + attack. */
+	private static int balSlot = -1;
+	private static int balSlotTicks;
+	/** [slot][kit] = {hits, raw damage, damage taken, biggest single hit}. */
+	private static double[][][] balResult;
+
+	/**
+	 * Seven Amitariels on platforms high over the overworld, each facing a stand-in in a different armour, play every
+	 * attack in both phases. The stand-ins are husks that do not move, with no armour of their own and a huge health
+	 * bar refilled before every attack, so the table shows what each attack does to a player who stays in it.
+	 */
+	private static void startBalance(ServerWorld world) {
+		List<String> attacks = com.amethystmod.entity.AmitarielEntity.ATTACKS;
+		balResult = new double[attacks.size() * 2][KITS.length][4];
+		var protection = world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+				.getEntry(net.minecraft.enchantment.Enchantments.PROTECTION).orElseThrow();
+		for (int k = 0; k < KITS.length; k++) {
+			BlockPos c = new BlockPos(3000 + k * 96, BAL_Y, 3000);
+			for (int cx = -1; cx <= 1; cx++) {
+				for (int cz = -1; cz <= 1; cz++) {
+					world.setChunkForced((c.getX() >> 4) + cx, (c.getZ() >> 4) + cz, true);
+				}
+			}
+			for (BlockPos p : BlockPos.iterate(c.add(-16, -1, -16), c.add(16, -1, 16))) {
+				world.setBlockState(p, net.minecraft.block.Blocks.SMOOTH_STONE.getDefaultState());
+			}
+			net.minecraft.entity.mob.HuskEntity stand = net.minecraft.entity.EntityType.HUSK.create(world);
+			com.amethystmod.entity.AmitarielEntity boss = ModEntities.AMITARIEL.create(world);
+			if (stand == null || boss == null) {
+				log("Balance table: FAILED, cannot create the stand-ins");
+				return;
+			}
+			stand.setAiDisabled(true);
+			stand.setPersistent();
+			stand.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR).setBaseValue(0);
+			stand.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(1024);
+			stand.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
+			stand.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.ZOMBIE_SPAWN_REINFORCEMENTS).setBaseValue(0);
+			net.minecraft.item.Item[] armour = switch (k) {
+				case 1, 2 -> new net.minecraft.item.Item[]{net.minecraft.item.Items.DIAMOND_HELMET, net.minecraft.item.Items.DIAMOND_CHESTPLATE,
+						net.minecraft.item.Items.DIAMOND_LEGGINGS, net.minecraft.item.Items.DIAMOND_BOOTS};
+				case 3 -> new net.minecraft.item.Item[]{net.minecraft.item.Items.NETHERITE_HELMET, net.minecraft.item.Items.NETHERITE_CHESTPLATE,
+						net.minecraft.item.Items.NETHERITE_LEGGINGS, net.minecraft.item.Items.NETHERITE_BOOTS};
+				case 4 -> new net.minecraft.item.Item[]{com.amethystmod.item.ModItems.AMETHYST_HELMET, com.amethystmod.item.ModItems.AMETHYST_CHESTPLATE,
+						com.amethystmod.item.ModItems.AMETHYST_LEGGINGS, com.amethystmod.item.ModItems.AMETHYST_BOOTS};
+				case 5, 6 -> new net.minecraft.item.Item[]{com.amethystmod.item.ModItems.PURIFIED_HELMET, com.amethystmod.item.ModItems.PURIFIED_CHESTPLATE,
+						com.amethystmod.item.ModItems.PURIFIED_LEGGINGS, com.amethystmod.item.ModItems.PURIFIED_BOOTS};
+				default -> new net.minecraft.item.Item[0];
+			};
+			net.minecraft.entity.EquipmentSlot[] slots = {net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST,
+					net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET};
+			for (int i = 0; i < armour.length; i++) {
+				net.minecraft.item.ItemStack stack = new net.minecraft.item.ItemStack(armour[i]);
+				if (KITS[k].endsWith("P4")) {
+					stack.addEnchantment(protection, 4);
+				}
+				stand.equipStack(slots[i], stack);
+			}
+			stand.setHealth(stand.getMaxHealth());
+			stand.refreshPositionAndAngles(c.getX() + 8.5, c.getY(), c.getZ() + 0.5, 0, 0);
+			boss.refreshPositionAndAngles(c.getX() + 0.5, c.getY(), c.getZ() + 0.5, 0, 0);
+			boss.scripted = true;
+			world.spawnEntity(stand);
+			world.spawnEntity(boss);
+			boss.debugFight(stand);
+			balBosses.add(boss);
+			balStandIns.add(stand);
+			balCentres.add(c);
+			balGoals.add(null);
+			STAND_INS.add(stand);
+		}
+		FightLog.hitListener = (boss, victim, attack, raw, taken, blocked) -> {
+			int k = balStandIns.indexOf(victim);
+			if (k < 0 || balSlot < 0 || balBosses.get(k) != boss) {
+				return;
+			}
+			double[] r = balResult[balSlot][k];
+			r[0]++;
+			r[1] += raw;
+			r[2] += taken;
+			r[3] = Math.max(r[3], taken);
+		};
+		balTicks = 1;
+		balSlot = -1;
+		balSlotTicks = 0;
+		log("Balance table: " + KITS.length + " stand-ins ready");
+	}
+
+	private static void balanceTick(ServerWorld world) {
+		List<String> attacks = com.amethystmod.entity.AmitarielEntity.ATTACKS;
+		for (int k = 0; k < balBosses.size(); k++) {
+			com.amethystmod.entity.AbilityGoals.Windup goal = balGoals.get(k);
+			if (goal != null) {
+				if (goal.shouldContinue()) {
+					goal.tick();
+				} else {
+					goal.stop();
+					balGoals.set(k, null);
+				}
+			}
+			// he stays at full health: below half he would transform
+			balBosses.get(k).setHealth(balBosses.get(k).getMaxHealth());
+		}
+		if (--balSlotTicks > 0) {
+			return;
+		}
+		balSlot++;
+		if (balSlot >= attacks.size() * 2) {
+			balanceReport(attacks);
+			return;
+		}
+		String attack = attacks.get(balSlot % attacks.size());
+		int phase = balSlot < attacks.size() ? 1 : 2;
+		double[] setup = SETUP.get(attack);
+		balSlotTicks = (int) setup[1];
+		for (int k = 0; k < balBosses.size(); k++) {
+			com.amethystmod.entity.AmitarielEntity boss = balBosses.get(k);
+			net.minecraft.entity.mob.MobEntity stand = balStandIns.get(k);
+			BlockPos c = balCentres.get(k);
+			if (balGoals.get(k) != null) {
+				balGoals.get(k).stop();
+				balGoals.set(k, null);
+			}
+			boss.debugPhase(phase);
+			boss.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+			boss.refreshPositionAndAngles(c.getX() + 0.5, c.getY(), c.getZ() + 0.5, -90, 0);
+			stand.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+			stand.refreshPositionAndAngles(c.getX() + 0.5 + setup[0], c.getY(), c.getZ() + 0.5, 90, 0);
+			stand.clearStatusEffects();
+			stand.setHealth(stand.getMaxHealth());
+			stand.timeUntilRegen = 0;
+			boss.debugFight(stand);
+			if (attack.equals("melee")) {
+				boss.tryAttack(stand);
+			} else {
+				com.amethystmod.entity.AbilityGoals.Windup goal = boss.debugAbility(attack);
+				goal.start();
+				balGoals.set(k, goal);
+			}
+		}
+	}
+
+	private static void balanceReport(List<String> attacks) {
+		balTicks = 0;
+		FightLog.hitListener = null;
+		List<String> lines = new ArrayList<>();
+		lines.add("Amitariel balance table: damage one use of each attack does to a player who stays in it.");
+		lines.add("Each cell: health lost (hits). 20 = a full health bar. 'raw' is the damage before armour, for the first column.");
+		for (int phase = 1; phase <= 2; phase++) {
+			lines.add("");
+			lines.add("Phase " + phase);
+			StringBuilder head = new StringBuilder(String.format(java.util.Locale.ROOT, "%-12s %7s", "attack", "raw"));
+			for (String kit : KITS) {
+				head.append(String.format(java.util.Locale.ROOT, " %13s", kit));
+			}
+			lines.add(head.toString());
+			for (int a = 0; a < attacks.size(); a++) {
+				double[][] row = balResult[(phase - 1) * attacks.size() + a];
+				StringBuilder line = new StringBuilder(String.format(java.util.Locale.ROOT, "%-12s %7.1f", attacks.get(a), row[0][1]));
+				for (double[] cell : row) {
+					line.append(String.format(java.util.Locale.ROOT, " %13s", String.format(java.util.Locale.ROOT, "%.1f (%d)", cell[2], (int) cell[0])));
+				}
+				lines.add(line.toString());
+			}
+		}
+		lines.forEach(SelfTest::log);
+		try (PrintWriter out = new PrintWriter(new File(OUT, "balance.txt"), StandardCharsets.UTF_8)) {
+			lines.forEach(out::println);
+		} catch (IOException e) {
+			log("Balance table: cannot write balance.txt: " + e);
+		}
+		for (int k = 0; k < balBosses.size(); k++) {
+			balBosses.get(k).discard();
+			balStandIns.get(k).discard();
+		}
+		STAND_INS.clear();
+	}
+
+	/** finish() waits for the Amitariel scenes still playing. */
+	private static boolean finishing;
+
 	private static void finish(MinecraftServer server) {
+		if (!balanceDone && phase != 99) {
+			balanceDone = true;
+			startBalance(server.getOverworld());
+		}
+		if (amitTicks > 0 || reflTicks > 0 || balTicks > 0) {
+			finishing = true;
+			phase = 98;
+			return;
+		}
 		phase = 99;
 		DUMMIES.clear();
 		try {

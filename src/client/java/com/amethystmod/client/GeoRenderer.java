@@ -13,6 +13,7 @@ import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 
 /** Renders a {@link GeoModel} with its colour texture plus a full-bright glow layer. */
 public class GeoRenderer<T extends MobEntity> extends MobEntityRenderer<T, GeoModel<T>> {
@@ -88,7 +89,9 @@ public class GeoRenderer<T extends MobEntity> extends MobEntityRenderer<T, GeoMo
 			GlowModels.Glow glow = GlowModels.get(def, name);
 			GeoModel<T> model = getContextModel();
 			GlowModels.copyPose(model.getPart(), model.ordered(), glow);
-			glow.root().render(matrices, vertexConsumers.getBuffer(glow(name)), 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+			int level = Math.round(MathHelper.clamp(model.glow(), 0, 1) * 255);
+			int color = 0xFF000000 | level << 16 | level << 8 | level;
+			glow.root().render(matrices, vertexConsumers.getBuffer(glow(name)), 0xF000F0, OverlayTexture.DEFAULT_UV, color);
 		}
 	}
 }

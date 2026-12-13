@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.amethystmod.servermixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["CatEntityMixin", "HandSwingMixin", "LivingEntityHealMixin"],
+  "injectors": {"defaultRequire": 1}
+}

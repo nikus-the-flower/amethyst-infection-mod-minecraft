@@ -38,6 +38,12 @@ import java.util.UUID;
  * around you and every enemy hit heals you. Letting go early just drops you without a blow.
  */
 public class CrystalHammerItem extends Item {
+	/** As enchantable at the table as amethyst tools (a plain item would get nothing there). */
+	@Override
+	public int getEnchantability() {
+		return 15;
+	}
+
 	public static final int CHARGE = 60;
 	private static final int RISE = 7;
 	private static final int COOLDOWN = 160;

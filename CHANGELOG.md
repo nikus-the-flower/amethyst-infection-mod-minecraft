@@ -2,6 +2,54 @@
 
 Newest version first.
 
+## Unreleased
+
+### Fight log
+- Every boss fight now writes a report to `amethystmod/fights/<date>_<boss>.txt` (and to the log): for each attack, how often it was aimed at you, hit, missed and was blocked, with the damage before and after armour and the biggest single hit; your swings and blows that landed, the damage you dealt with each weapon, healing, your lowest health, deaths and what killed you, items used, your gear, and the boss's phases over time. It ends when the boss dies, vanishes or resets, or everyone dies or leaves; each attempt gets its own report. Blight damage is listed apart, and the killing blow is counted.
+
+### Balance
+- Bosses no longer call ordinary creatures into their fights: Amitariel no longer summons weavers and a walker, and the Heart no longer summons stalkers, a colossus, lurkers and walkers. The Heart keeps its own crystal sentinels.
+- Only big, slow, well-announced attacks throw you into the air (Amitariel's leap, the Heart's eruption, phase transition and its big crystals). Quick and repeated blows (the whirl, the dash, the spears, the pillars, small crystals, spirals) push you aside but keep you on the ground.
+- Amitariel's transformation no longer blights you or throws you high: you landed after the cutscene's protection ended and took fall damage.
+- Amitariel's blink: he appears behind you with a crystal crack and strikes half a second later, and only if you are still within reach. The blow used to land on the same tick he appeared.
+- The Heart's sector attack: the warning lasts 3.5 seconds instead of 2.2, the danger slices glow strong red and the safe ones green, so they are easy to tell apart.
+- Ordinary armour now stops half of its usual share of the amethyst's armour-piercing spells (Amitariel's leap, pillars, spears, shards and storm, the Heart's attacks). Before, only Protection enchantments worked against them, so diamond armour without Protection was no better than none.
+- Purified armour against the amethyst: 8% per piece and 40% for the full set (was 15% per piece and 80%), the Purity Amulet 15% on top (was 25%), at most 49%. It now works against everything the amethyst's creatures cast or throw: before it only counted against an empty list of creatures, so it did nothing.
+
+### Fixes
+- The Heart now drops its experience: its long death scene outlasted the game's memory of who struck it.
+- Sword passives (Storm Blade lightning, Purifier's Blade bonus against the amethyst) were swallowed by the target's hurt immunity right after the sword's own blow. They now land in full, credited to the wielder (Looting and kill credit work).
+- Frost Edge's nova, the Purifier's flash and the Talis hammer are credited to the player.
+- The Talis hammer no longer hurts other players.
+- The Thunder Shard's bolts are only light and thunder: they no longer set the ground on fire and burn drops. Its own damage is unchanged.
+- The Blink Ring and the Void Edge's step stop at the first wall in the way instead of passing through it.
+- Crystal arrows' shards hit amethyst creatures too.
+- The amethyst shield strikes back only at blows it really stopped, at most twice a second.
+- Ward (purified set) heals once a second, as intended; it fired twice a second.
+- Purification (Ward, Purifier's flash) no longer breaks the tower, the temple or the reflection.
+- The tower's fourth floor chest uses the best loot table; no chest used it before.
+- Spears, hammers and the crescent blade take Sharpness, Smite, Fire Aspect, Looting, Unbreaking and Mending, and spears and hammers can be enchanted at the table.
+
+### Amitariel
+- New models for both phases: the apostle in phase 1 and his true form in phase 2 (wings, halo, armoured legs he never stands on, ending in crystal points, with long panels trailing behind, a two-bladed glaive) instead of a red recolor. Neither has the white sparkle pixels of the other crystal mobs.
+- Keyframed animations: a heavy, grounded "warrior" style in phase 1 and a floating "divine" style in phase 2, with anticipation, hit-stop, recovery, a swinging cape, hair and skirt, and shards circling him. Each blow lands on the tick the server deals it.
+- His reflection: when the fight begins he raises his spear and space itself cracks around the hall like a dome of glass: cracks of light run out along the floor and climb over your head. His blow shatters it; the shards rain down into the hall, light pours in through the holes, and everyone in it falls into its reflection, with no loading screen in between (the light holds until the other side is ready, and the mirror bursts around you there), a crystal disc twice as wide floating in the void, with the hall hanging upside down overhead. Whoever falls off is thrown back. When he dies the reflection cracks and shatters in the same way, and everyone returns to the hall with his drops; if everyone in it dies or leaves, he goes home, whole again, and fights at once when you come back. With a shader pack, the reflection counts as an ordinary world, so the pack keeps the programs it already has: the crossing takes about a second instead of compiling the End's shaders (10+ seconds the first time), and his beams look as they do in the hall. Its sky is his own: where the moon would hang, low in the east, floats a huge cracked mirror showing the hall upside down, circled by two slow rings of shards, under a starry sky with violet nebulae and small shards drifting upward. The sky is a solid painted dome, so it looks the same with any shader pack or none: no clouds, no overworld sky, no moon.
+- Fixed: he no longer gets stuck on the dais or on a single block (he steps up a full block, and the dash and the whirl hop over one).
+- Fixed: his death scene no longer gets cut by attacks: nothing he starts while dying can replace the kneeling pose.
+
+### Diagnostics
+- When the server falls behind, the log now says why (`[stall]` lines): where the server thread is stuck, at 0.5 s and at 2 s into a long tick or a long gap between ticks (when it runs players' packets or other mods' tasks), how long the stall lasted and how much of it went to garbage collection pauses; such pauses over 200 ms are logged with their cause. It costs nothing while the server keeps up.
+- If another thread (usually another mod) asks for a chunk the server must load or generate, the `[stall]` report also shows that thread's stack, so the culprit is named.
+- Fixed: stepping through the rift into the Amethyst world no longer freezes the game for seconds. The server used to generate the landing terrain on the spot (up to 24 chunks in one tick); now an open rift keeps a few landing spots generated in the background.
+- The self-test measures a balance table (`selftest/balance.txt`): damage of each of Amitariel's attacks, in both phases, on stand-ins in no armour, diamond, diamond with Protection IV, netherite with Protection IV, amethyst and purified armour.
+- Fixed: with Distant Horizons installed, the game froze for 1–2 seconds every minute or so, in fights too (mobs froze, then hits landed all at once). When DH generated a village with a cat for its far terrain, the vanilla cat asked the server whether it stood in a witch hut, and the server had to generate that chunk on the spot. That check is now skipped off the server thread; DH's far terrain only needs the blocks.
+
+### Amethyst Heart
+- New model: a living crystal heart with two chambers, an aortic arch and clawed roots, without white sparkle pixels. The armour plates, weak points, rings and runes stay where they were, so the fight plays the same.
+- Keyframed "ritual" animation: one heavy, slow heartbeat, armour plates that open like an iris, and rings and runes that move into a formation for each attack (they drop to the floor for the eruption, lie flat for the shockwaves, stand upright before the death beam). The glow pulses with the beat.
+- The rings of shards and the runes stay closer to the body (about a quarter less wide), and their formations only nudge them. The shockwave is redone: the rings wind in tight and spin up while it charges, and each wave slams the Heart down and knocks them out and tips them like a struck gyroscope.
+- Fixed: the shard rings no longer jump when an attack starts or ends, the pentagon and eruption no longer jerk, and the Heart now rises from a slump when it awakens instead of sinking.
+
 ## 0.2.0 — Polished Geode
 
 This update is all about making boss fights smooth. The Amethyst Heart fight now runs several times faster, with or without shaders, and the server works far less. Summoning circles and crystals got a cleaner new look, and a handful of fight bugs found in playtesting are fixed.

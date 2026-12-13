@@ -35,6 +35,12 @@ import java.util.UUID;
  * sweep throwing enemies back.
  */
 public class AmitarielSpearItem extends Item {
+	/** As enchantable at the table as amethyst tools (a plain item would get nothing there). */
+	@Override
+	public int getEnchantability() {
+		return 15;
+	}
+
 	/** Hold at least this long for the dash; a shorter press is the whirl. */
 	public static final int HOLD = 8;
 	private static final int WHIRL_TICKS = 60;

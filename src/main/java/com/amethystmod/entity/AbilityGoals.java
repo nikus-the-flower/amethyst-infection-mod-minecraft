@@ -9,7 +9,9 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.Collection;
 import java.util.EnumSet;
+import java.util.List;
 
 /** Telegraphed abilities for goal-driven creatures: wind up (animation), then strike, then cool down. */
 public class AbilityGoals {
@@ -39,8 +41,30 @@ public class AbilityGoals {
 			return AmethystMob.ANIM_RAISE;
 		}
 
+		/** The attack's name in the fight log. */
+		public String attackName() {
+			Class<?> c = getClass();
+			while (c.getSimpleName().isEmpty()) {
+				c = c.getSuperclass();
+			}
+			return c.getSimpleName();
+		}
+
+		/** Who the attack is aimed at, for the fight log (the target; area attacks name everyone they cover). */
+		protected Collection<? extends LivingEntity> aimedAt(LivingEntity target) {
+			return List.of(target);
+		}
+
+		/** Ticks after the release in which damage still counts as this attack landing (for the fight log). */
+		protected int hitWindow() {
+			return 12;
+		}
+
 		@Override
 		public boolean canStart() {
+			if (mob.scripted) {
+				return false;
+			}
 			LivingEntity target = mob.getTarget();
 			if (target == null || !target.isAlive() || mob.age < nextUse || !mob.canSee(target)
 					|| !inRange(target, mob.squaredDistanceTo(target))) {
@@ -87,7 +111,11 @@ public class AbilityGoals {
 			mob.getNavigation().stop();
 			windupTick(world, target, windup - timer);
 			if (--timer <= 0) {
-				release(world, target);
+				String name = attackName();
+				if (mob instanceof BossMob boss) {
+					com.amethystmod.FightLog.attack(boss, name, aimedAt(target), hitWindow());
+				}
+				com.amethystmod.FightLog.during(name, () -> release(world, target));
 			}
 		}
 	}

@@ -12,6 +12,7 @@
     "client": ["com.amethystmod.AmethystModClient"]
   },
   "mixins": [
+    "amethystmod.mixins.json",
     {"config": "amethystmod.client.mixins.json", "environment": "client"}
   ],
   "depends": {

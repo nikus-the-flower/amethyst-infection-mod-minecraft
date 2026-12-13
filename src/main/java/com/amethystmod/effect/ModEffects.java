@@ -61,12 +61,14 @@ public class ModEffects {
 
 		@Override
 		public boolean canApplyUpdateEffect(int duration, int amplifier) {
-			return duration % 20 == 0;
+			return true;
 		}
 
 		@Override
 		public boolean applyUpdateEffect(LivingEntity entity, int amplifier) {
-			if (!(entity.getWorld() instanceof ServerWorld world)) {
+			// once a second by the wearer's age: the set renews the effect every half second, and timing it by the
+			// effect's duration made it work twice a second
+			if (!(entity.getWorld() instanceof ServerWorld world) || entity.age % 20 != 0) {
 				return true;
 			}
 			entity.removeStatusEffect(BLIGHT);

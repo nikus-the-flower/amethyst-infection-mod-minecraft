@@ -1,0 +1,21 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.5,
+  "downfall": 0.0,
+  "effects": {
+    "sky_color": 1839668,
+    "fog_color": 2233402,
+    "water_color": 6963376,
+    "water_fog_color": 1707822,
+    "particle": {
+      "options": {
+        "type": "amethystmod:crystal_spark"
+      },
+      "probability": 0.002
+    }
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

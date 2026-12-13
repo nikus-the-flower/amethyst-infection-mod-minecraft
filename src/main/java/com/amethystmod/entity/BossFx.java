@@ -55,7 +55,15 @@ public class BossFx {
 	}
 
 	/** Crystal spikes burst out of the ground and throw everything in the circle into the air. */
+	/**
+	 * A crystal bursts out of the floor and hurts everyone within {@code radius}. Only big eruptions throw
+	 * their victims up (a knock-up is the price of a big, slow, well announced attack); small ones only hurt.
+	 */
 	public static void erupt(ServerWorld world, LivingEntity source, Vec3d center, double radius, float damage) {
+		erupt(world, source, center, radius, damage, true, radius >= 4.0 ? 0.95 : 0.0);
+	}
+
+	public static void erupt(ServerWorld world, LivingEntity source, Vec3d center, double radius, float damage, boolean infect, double up) {
 		BlockStateParticleEffect shard = new BlockStateParticleEffect(ParticleTypes.BLOCK,
 				ModBlocks.crystal(CrystalColor.VIOLET, 2).getDefaultState());
 		// a big crystal bursts out where the circle was, with a few smaller ones around it
@@ -67,8 +75,12 @@ public class BossFx {
 		world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), source.getSoundCategory(), 0.7f, 1.4f);
 		for (LivingEntity e : Fx.around(world, center, radius, foesOf(source))) {
 			e.damage(world.getDamageSources().indirectMagic(source, source), damage);
-			Fx.push(e, new Vec3d(0, 0.95, 0));
-			AmethystMob.infect(e, 160);
+			if (up > 0) {
+				Fx.push(e, new Vec3d(0, up, 0));
+			}
+			if (infect) {
+				AmethystMob.infect(e, 160);
+			}
 		}
 	}
 }

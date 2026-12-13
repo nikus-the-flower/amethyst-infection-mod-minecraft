@@ -30,6 +30,12 @@ import java.util.List;
  * around away. The longer the charge, the wider, harder and louder the blow.
  */
 public class TalisHammerItem extends Item {
+	/** As enchantable at the table as amethyst tools (a plain item would get nothing there). */
+	@Override
+	public int getEnchantability() {
+		return 15;
+	}
+
 	public static final int MAX_CHARGE = 100;
 	private static final int MIN_CHARGE = 10;
 
@@ -107,10 +113,11 @@ public class TalisHammerItem extends Item {
 		double radius = 4.0 + 8.0 * frac;
 		float damage = 8.0f + 32.0f * frac;
 
-		for (LivingEntity e : Fx.around(world, center, radius, t -> t != user && t.isAlive() && !t.isSpectator())) {
+		// enemies only: the blast used to hit the other players too
+		for (LivingEntity e : Fx.around(world, center, radius, Fx.hostileTo(user))) {
 			double dist = e.getPos().distanceTo(center);
 			float scaled = damage * (float) (1.0 - 0.5 * dist / radius);
-			e.damage(world.getDamageSources().lightningBolt(), scaled);
+			e.damage(world.getDamageSources().create(net.minecraft.entity.damage.DamageTypes.LIGHTNING_BOLT, user), scaled);
 			Vec3d away = e.getPos().subtract(center).multiply(1, 0, 1);
 			Vec3d dir = away.lengthSquared() < 0.01 ? new Vec3d(0, 0, 0) : away.normalize();
 			Fx.push(e, dir.multiply(0.8 + 1.7 * frac).add(0, 0.5 + 0.5 * frac, 0));

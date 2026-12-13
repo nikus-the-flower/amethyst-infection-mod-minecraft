@@ -20,6 +20,8 @@ public class AmethystMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		StallWatch.register();
+		FightLog.register();
 		com.amethystmod.item.ModComponents.register();
 		ModBlocks.register();
 		com.amethystmod.block.ModBlockEntities.register();
@@ -49,6 +51,7 @@ public class AmethystMod implements ModInitializer {
 		com.amethystmod.item.PurifiedSpearItem.register();
 		com.amethystmod.item.PurityAegisItem.register();
 		com.amethystmod.entity.RiftManager.register();
+		com.amethystmod.world.Reflection.register();
 		ModGameRules.register();
 
 		// the old random patches are no longer placed in the world (the infection now grows from cores);

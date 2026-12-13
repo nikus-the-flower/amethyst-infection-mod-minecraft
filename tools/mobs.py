@@ -1,6 +1,8 @@
 """Model definitions for the amethyst creatures and bosses. Run: python tools/mobs.py [name ...]"""
 import sys
 
+from amethyst_heart import heart
+from apostle import amitariel, amitariel_p2
 from geo import Model
 
 
@@ -217,97 +219,6 @@ def drifter():
     return m
 
 
-def amitariel():
-    """The apostle: a tall Minecraft-proportioned man (about 2.8 blocks) in violet robes and silver-violet
-    plate, the Amethyst growing out of his shoulders, back and cheek, a crystal crown, and his spear."""
-    m = Model("amitariel", "biped", seed=17)
-    # torso: robe, breastplate and backplate, belt, a crystal heart in the chest
-    m.part("torso", None, (0, 17, 0))
-    m.cube("torso", (-5.5, 0, -3), (5.5, 17, 3), "cloth")
-    m.cube("torso", (-5.8, 7, -3.5), (5.8, 16.5, -2.9), "armor")
-    m.cube("torso", (-5.8, 7, 2.9), (5.8, 16.5, 3.5), "armor")
-    m.cube("torso", (-4, 16.3, -3.6), (4, 17.2, 3.6), "gold")
-    m.cube("torso", (-2.2, 9.5, -4.2), (2.2, 14, -3.5), "bright")
-    m.cube("torso", (-1.2, 10.5, -4.6), (1.2, 13, -4.1), "glow")
-    m.cube("torso", (-5.9, 0, -3.4), (5.9, 2, 3.4), "gold")
-    m.cube("torso", (-1, 0.3, -3.8), (1, 1.7, -3.4), "glow")
-    # tabard and hip plates hanging from the belt
-    m.cube("torso", (-3, -8, -3.5), (3, 0, -3.1), "cloth")
-    m.cube("torso", (-3, -8.6, -3.6), (3, -8, -3.2), "glow")
-    for sx in (-1, 1):
-        lo, hi = (2.4, 6.1) if sx > 0 else (-6.1, -2.4)
-        m.cube("torso", (lo, -5, -3.4), (hi, 0, 3.4), "armor")
-    # the Amethyst bursting out of his back and left breast
-    m.cluster("torso", 0, 13, 3, 5, 5, 11, 3, lean=(-30, 0), w=(2, 3))
-    m.spike("torso", -4, 12, -3, 5, w=2, fwd=35, left=-25)
-    m.spike("torso", -3, 14, -3, 4, w=1.5, fwd=40, left=-10)
-    # head: face, white hair, eyes, a golden circlet with a crown of crystals, crystal on the cheek
-    m.part("head", "torso", (0, 17, 0))
-    m.cube("head", (-5, 0, -5), (5, 10, 5), "skin")
-    m.cube("head", (-5.3, 7.5, -5.3), (5.3, 10.6, 5.3), "hair")
-    m.cube("head", (-5.3, -5, 3.6), (5.3, 10.6, 5.6), "hair")
-    m.cube("head", (-5.3, 3, -2), (-4.8, 8, 3.6), "hair")
-    m.cube("head", (4.8, 3, -2), (5.3, 8, 3.6), "hair")
-    m.cube("head", (-5.4, 7, -5.4), (5.4, 7.9, 5.4), "gold")
-    m.cube("head", (-0.8, 7.1, -5.8), (0.8, 8.4, -5.3), "glow")
-    m.cube("head", (-3.6, 4.4, -5.4), (-1.4, 5.4, -5.0), "eye")
-    m.cube("head", (1.4, 4.4, -5.4), (3.6, 5.4, -5.0), "eye")
-    m.cube("head", (-3.8, 5.8, -5.3), (-1.2, 6.3, -5.0), "dark")
-    m.cube("head", (1.2, 5.8, -5.3), (3.8, 6.3, -5.0), "dark")
-    m.cube("head", (-1.2, 2.2, -5.2), (1.2, 2.6, -5.0), "rock")
-    m.cube("head", (-0.6, 3, -5.6), (0.6, 4.4, -5.0), "skin")
-    m.cube("head", (3.2, 1.5, -5.4), (4.8, 3.6, -4.2), "bright")
-    for x, fwd, left, h in ((0, -12, 0, 7), (2.6, -5, 22, 5), (-2.6, -5, -22, 5), (4.6, 10, 40, 4), (-4.6, 10, -40, 4)):
-        m.spike("head", x, 7.9, -3.5 if abs(x) < 3 else -1, h, w=1.5, fwd=fwd, left=left)
-    # arms: robe sleeves, great pauldrons crusted with crystals, armoured forearms, hands
-    for side, sx in (("l", 1), ("r", -1)):
-        a = f"arm_{side}"
-        m.part(a, "torso", (sx * 8, 15, 0))
-        m.cube(a, (-2.6, -9, -2.6), (2.6, 1, 2.6), "cloth")
-        m.cube(a, (-3.8, -2.5, -3.8), (3.8, 3, 3.8), "armor")
-        m.cube(a, (-4, -3, -4), (4, -2.4, 4), "gold")
-        m.spike(a, sx * 1.5, 3, 0, 6, w=2.5, left=sx * 25)
-        m.spike(a, sx * 2.5, 2.5, 1.5, 4, w=1.5, left=sx * 45, fwd=-20)
-        m.spike(a, sx * 0.5, 3, -1.5, 3, w=1.5, left=sx * 10, fwd=25)
-        low = a + "_low"
-        m.part(low, a, (0, -9, 0))
-        m.cube(low, (-2.9, -6.5, -2.9), (2.9, 0, 2.9), "armor")
-        m.cube(low, (-3, -4, -3), (3, -3.3, 3), "glow")
-        m.cube(low, (-2.4, -9, -2.4), (2.4, -6.5, 2.4), "skin")
-        m.spike(low, sx * 3, -2, 0, 4, w=1.5, left=sx * 60, fwd=180)
-        # legs: robe, greaves with crystal knee guards, boots trimmed in gold
-        l = f"leg_{side}"
-        m.part(l, "torso", (sx * 2.8, 0, 0))
-        m.cube(l, (-2.7, -8, -2.7), (2.7, 0, 2.7), "cloth")
-        m.cube(l, (-2.9, -15, -2.9), (2.9, -8, 2.9), "armor")
-        m.cube(l, (-1.8, -10, -3.6), (1.8, -7, -2.8), "crystal")
-        m.cube(l, (-3.1, -17, -3.8), (3.1, -14.5, 3.1), "dark")
-        m.cube(l, (-3.2, -14.8, -3.9), (3.2, -14.3, 3.2), "gold")
-        m.spike(l, sx * 3, -12, 0, 4, w=1.5, left=sx * 60)
-    # the cape, with a glowing hem
-    m.part("cape", "torso", (0, 16.5, 3.6), (8, 0, 0))
-    m.cube("cape", (-5.6, -26, 0), (5.6, 0, 0.8), "cloth")
-    m.cube("cape", (-5.6, -27, 0), (5.6, -26, 0.9), "glow")
-    m.cube("cape", (-5.6, -1, 0), (5.6, 0, 1.2), "gold")
-    # the spear: a long dark shaft bound in gold, a crystal crossguard and a leaf-shaped crystal blade
-    m.part("spear", "arm_r_low", (0, -8, -1), (-70, 0, 0))
-    m.cube("spear", (-0.6, -24, -0.6), (0.6, 31, 0.6), "dark")
-    for y in (-14, -2, 10, 22):
-        m.cube("spear", (-0.9, y, -0.9), (0.9, y + 1, 0.9), "gold")
-    m.cube("spear", (-0.8, -4, -0.8), (0.8, 4, 0.8), "cloth")
-    m.cube("spear", (-1.2, 30, -1.2), (1.2, 32.5, 1.2), "gold")
-    m.cube("spear", (-4.5, 31.5, -0.6), (4.5, 32.8, 0.6), "bright")
-    m.cube("spear", (-5.5, 32.8, -0.5), (-3.8, 36, 0.5), "bright")
-    m.cube("spear", (3.8, 32.8, -0.5), (5.5, 36, 0.5), "bright")
-    m.cube("spear", (-3, 32.5, -0.7), (3, 41, 0.7), "crystal")
-    m.cube("spear", (-2, 41, -0.7), (2, 46, 0.7), "bright")
-    m.cube("spear", (-1, 46, -0.6), (1, 50, 0.6), "bright")
-    m.cube("spear", (-0.6, 33.5, -1), (0.6, 45, 1), "glow")
-    m.cube("spear", (-0.9, -27, -0.9), (0.9, -24, 0.9), "gold")
-    m.cube("spear", (-0.5, -30, -0.5), (0.5, -27, 0.5), "bright")
-    return m
-
-
 def ricardo():
     """Ricardo, an old travelling scholar: a wide-brimmed hat with a feather, a white beard and round
     spectacles, a long green coat with a belt of pouches, a big pack of scrolls and a lantern, boots and
@@ -381,147 +292,6 @@ def phantom_spear():
     m.cube("spear", (24, -0.7, -0.5), (27.5, 0.7, 0.5), "bright")
     m.cube("spear", (14.5, -0.5, -0.8), (23, 0.5, 0.8), "glow")
     m.cube("spear", (-24, -0.9, -0.9), (-22, 0.9, 0.9), "glow")
-    return m
-
-
-def heart():
-    """The Amethyst Heart, drawn at 4x scale in game (1 px here = 1/4 block). Feet are 1 block above the
-    arena floor (floor = y -4 here). ~11 blocks wide, roots into the floor (no tendrils across the floor:
-    they lay hidden under the arena blocks),
-    four glowing weak-point nodes at the roots (matching the HeartNodeEntity offsets: 4.6 blocks out,
-    0.9 up) and a ring of orbiting shards."""
-    import math
-    m = Model("amethyst_heart", "heart", seed=18)
-    m.part("core", None, (0, 26, 0))
-    # A rounded body: every row is split into segments, the middle ones bulge out further.
-    rows = [(-18, -14, [(-3, 3)]), (-14, -10, [(-8, 8)]), (-10, -6, [(-13, 13)]), (-6, -2, [(-17, 17)]),
-            (-2, 2, [(-20, 20)]), (2, 6, [(-20, 20)]), (6, 10, [(-20, 20)]), (10, 14, [(-19, -3), (3, 19)]),
-            (14, 18, [(-16, -6), (6, 16)])]
-    for i, (y0, y1, spans) in enumerate(rows):
-        depth = 9 if 2 <= i <= 6 else 7
-        for x0, x1 in spans:
-            width = x1 - x0
-            cuts = [x0, x0 + round(width * 0.2), x0 + round(width * 0.4), x1 - round(width * 0.4), x1 - round(width * 0.2), x1]
-            for k in range(5):
-                lo, hi = cuts[k], cuts[k + 1]
-                if hi <= lo:
-                    continue
-                d = depth - (2 if k in (0, 4) else 1 if k in (1, 3) else 0)
-                m.cube("core", (lo, y0, -d), (hi, y1, d), "rock" if (i + k) % 3 else "crystal")
-    # the light of the core shows only through the seams between armour plates
-    for z in (-1, 1):
-        zin, zout = (9.0, 9.6) if z > 0 else (-9.6, -9.0)
-        m.cube("core", (-9.5, -10.5, zin), (9.5, 9.5, zout), "glow")
-        k = 0
-        for (x0, x1) in ((-9.5, -3.5), (-2.5, 2.5), (3.5, 9.5)):
-            for (y0, y1) in ((-10.5, -4.5), (-3.5, 2.5), (3.5, 9.5)):
-                if x0 == -2.5 and y0 == -3.5:
-                    continue
-                p0, p1 = (9.6, 11.2) if z > 0 else (-11.2, -9.6)
-                cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, (p0 + p1) / 2
-                # each armour plate is its own part, so it can slide out when the Heart opens
-                part = f"plate_{'b' if z > 0 else 'f'}_{k}"
-                m.part(part, "core", (cx, cy, cz))
-                m.cube(part, (x0 - cx, y0 - cy, p0 - cz), (x1 - cx, y1 - cy, p1 - cz), "crystal" if (x0 + y0) % 2 else "bright")
-                k += 1
-        # the heart-gem in the middle, standing out
-        g0, g1 = (9.6, 12.4) if z > 0 else (-12.4, -9.6)
-        m.cube("core", (-3, -3.5, g0), (3, 2.5, g1), "bright")
-        h0, h1 = (12.4, 13.6) if z > 0 else (-13.6, -12.4)
-        m.cube("core", (-2, -2.5, h0), (2, 1.5, h1), "glow")
-    # rounded crystal caps on the two lobes, and seams of light along the sides
-    for sx in (-1, 1):
-        m.cube("core", (sx * 11 - 4, 18, -5), (sx * 11 + 4, 20, 5), "bright")
-        m.cube("core", (sx * 11 - 2, 20, -3), (sx * 11 + 2, 21, 3), "glow")
-        m.cube("core", (sx * 20.5 - 0.5 if sx > 0 else -21, -2, -6), (sx * 20.5 + 0.5 if sx > 0 else -20, 9, 6), "glow")
-    m.cluster("core", 11, 20, 0, 3, 8, 14, 3, lean=(0, 15), w=(4,))
-    m.cluster("core", -11, 20, 0, 3, 8, 14, 3, lean=(0, -15), w=(4,))
-    m.cluster("core", 20, 4, 0, 4, 10, 20, 5, lean=(0, 75), w=(4, 6))
-    m.cluster("core", -20, 4, 0, 4, 10, 20, 5, lean=(0, -75), w=(4, 6))
-    # aortas: great crystal vessels rising from the top of the lobes
-    for i, (x, z, h, lean) in enumerate(((-9, -2, 18, -14), (8, 3, 22, 12), (-1, 4, 14, 4))):
-        n_ = f"aorta_{i}"
-        m.part(n_, "core", (x, 17, z), (-8, 0, lean))
-        m.cube(n_, (-3.5, 0, -3.5), (3.5, h * 0.55, 3.5), "dark")
-        m.cube(n_, (-3, h * 0.55, -3), (3, h * 0.8, 3), "crystal")
-        m.cube(n_, (-2, h * 0.8, -2), (2, h, 2), "bright")
-        m.cube(n_, (-1, h, -1), (1, h + 3, 1), "glow")
-    # roots: from the body down into the floor
-    for i in range(6):
-        a = math.radians(i * 60 + 30)
-        n_ = f"sway_vein_{i}"
-        m.part(n_, None, (math.cos(a) * 8, 12, math.sin(a) * 8), (math.sin(a) * 38, 0, -math.cos(a) * 38))
-        m.cube(n_, (-2, -12, -2), (2, 0, 2), "dark")
-        m.cube(n_, (-0.5, -12, -2.4), (0.5, 0, -2), "glow")
-        m.part(n_ + "_b", n_, (0, -12, 0))
-        m.cube(n_ + "_b", (-1.5, -9, -1.5), (1.5, 0, 1.5), "dark")
-    # weak-point nodes (static, they do not pulse with the core)
-    for i, (x, z) in enumerate(((18.4, 0), (-18.4, 0), (0, 18.4), (0, -18.4))):
-        # a crystal shell seals each node; it lifts away when the Heart opens
-        sh = f"node_shell_{i}"
-        m.part(sh, None, (x, 4, z))
-        m.cube(sh, (-3.5, -3.5, -3.5), (3.5, 3.5, 3.5), "crystal")
-        m.cube(sh, (-2.5, 3.5, -2.5), (2.5, 5.5, 2.5), "bright")
-        m.cube(sh, (-1, 5.5, -1), (1, 8.5, 1), "bright")
-        n_ = f"node_{i}"
-        m.part(n_, None, (x, 4, z))
-        m.cube(n_, (-2.5, -2.5, -2.5), (2.5, 2.5, 2.5), "glow")
-        m.cube(n_, (-3, -3, -1), (3, -2, 1), "bright")
-        m.cube(n_, (-1, -3, -3), (1, -2, 3), "bright")
-        m.cube(n_, (-1, 2.5, -1), (1, 4.5, 1), "bright")
-    # phase 2 weak points: wounds where the lower armour plates (plate k0 / k5) broke off, front and back.
-    # Offsets from the feet in blocks: (+-1.6, 4.6, +-2.8), i.e. core-relative px (+-6.5, -7.6, +-11.2).
-    for i, (x, z) in enumerate(((6.5, -1), (-6.5, -1), (6.5, 1), (-6.5, 1))):
-        # sunk into the body where the plate was, flush with the glowing layer under the plates
-        n_ = f"weak2_{i}"
-        m.part(n_, "core", (x, -7.5, z * 9.0))
-        m.cube(n_, (-2.8, -2.8, -1.6), (2.8, 2.8, 1.6), "glow")
-        e0, e1 = sorted((z * 1.0, z * 2.0))
-        m.cube(n_, (-1.2, -1.2, e0), (1.2, 1.2, e1), "eye")
-        for (cx, cy) in ((-2.4, 2.0), (2.0, -2.4)):
-            m.cube(n_, (cx, cy, -1.8), (cx + 0.8, cy + 0.8, 1.8), "bright")
-        c_ = f"weak2_cap_{i}"
-        m.part(c_, "core", (x, -7.5, z * 10.4))
-        m.cube(c_, (-3.0, -3.0, -0.8), (3.0, 3.0, 0.8), "crystal")
-    # phase 3 weak points: crystal veins hanging under the belly. Offsets from the feet in blocks:
-    # (+-2.4, 2.6, 0) and (0, 2.6, +-2.0), i.e. core-relative px (+-9.6, -15.6, 0) and (0, -15.6, +-8).
-    for i, (x, z) in enumerate(((9.6, 0), (-9.6, 0), (0, 8), (0, -8))):
-        n_ = f"weak3_{i}"
-        m.part(n_, "core", (x, -15.6, z))
-        m.cube(n_, (-1.6, 0, -1.6), (1.6, 6, 1.6), "dark")
-        m.cube(n_, (-2.2, -2.4, -2.2), (2.2, 1.6, 2.2), "glow")
-        m.cube(n_, (-1.0, -4.4, -1.0), (1.0, -2.4, 1.0), "eye")
-        c_ = f"weak3_cap_{i}"
-        m.part(c_, "core", (x, -15.6, z))
-        m.cube(c_, (-2.8, -3.0, -2.8), (2.8, 2.2, 2.8), "crystal")
-    # a second, tilted ring of shards turning the other way
-    m.part("spin_ring2", None, (0, 26, 0), (0, 0, 18))
-    for i in range(7):
-        a = i * 2 * math.pi / 7
-        n_ = f"ring2_shard_{i}"
-        m.part(n_, "spin_ring2", (52 * math.cos(a), 0, 52 * math.sin(a)), (0, i * 51, 30))
-        m.cube(n_, (-1.5, -5, -1.5), (1.5, 5, 1.5), "crystal")
-        m.cube(n_, (-0.5, 5, -0.5), (0.5, 9, 0.5), "glow")
-    # floating rune plates
-    for i in range(4):
-        a = i * math.pi / 2 + math.pi / 4
-        n_ = f"rune_{i}"
-        m.part(n_, None, (30 * math.cos(a), 46, 30 * math.sin(a)), (0, -math.degrees(a) + 90, 0))
-        m.cube(n_, (-4, -6, -0.5), (4, 6, 0.5), "dark")
-        # the eye of the Amethyst: a diamond with a glowing pupil
-        for (x0, y0) in ((-0.5, 3), (-1.5, 2), (0.5, 2), (-2.5, 1), (1.5, 1), (-3, 0), (2, 0),
-                         (-2.5, -1), (1.5, -1), (-1.5, -2), (0.5, -2), (-0.5, -3)):
-            m.cube(n_, (x0, y0, -0.8), (x0 + 1, y0 + 1, 0.8), "glow")
-        m.cube(n_, (-0.5, -0.5, -1.0), (0.5, 0.5, 1.0), "eye")
-    # shards circling the heart
-    m.part("spin_ring", None, (0, 26, 0))
-    for i in range(10):
-        a = i * math.pi / 5
-        n_ = f"ring_shard_{i}"
-        m.part(n_, "spin_ring", (40 * math.cos(a), (i % 3 - 1) * 7, 40 * math.sin(a)), (20 * (i % 3), i * 36, 0))
-        m.cube(n_, (-2, -7, -2), (2, 7, 2), "bright")
-        m.cube(n_, (-1, 7, -1), (1, 13, 1), "glow")
-        m.cube(n_, (-1, -12, -1), (1, -7, 1), "crystal")
     return m
 
 
@@ -845,7 +615,7 @@ EXTRAS = {"stalker": _stalker, "weaver": _weaver, "walker": _walker, "lurker": _
           "drifter": _drifter}
 
 
-ALL = {f.__name__: f for f in (stalker, weaver, walker, lurker, colossus, drifter, amitariel, heart, heart_pylon,
+ALL = {f.__name__: f for f in (stalker, weaver, walker, lurker, colossus, drifter, amitariel, amitariel_p2, heart, heart_pylon,
                                    heart_sentinel, armor_amethyst, armor_purified,
                                    crystal_spike, rune_ring, shard_bolt, phantom_spear, ricardo, infection_core)}
 
@@ -865,29 +635,11 @@ def phantom_spear_pure():
         img.save(RES / "textures/entity" / f"phantom_spear_pure{suffix}.png")
 
 
-def amitariel_p2():
-    """Phase 2 skin: the violet armour burns red-magenta and the glow turns white-hot."""
-    from PIL import Image
-    from geo import RES
-    for suffix, fn in (("", lambda r, g, b: (min(255, int(r * 1.15 + 25)), int(g * 0.42), int(b * 0.62 + 10))),
-                       ("_glow", lambda r, g, b: (255, min(255, int(g * 0.5 + 60)), min(255, int(b * 0.55 + 40))))):
-        img = Image.open(RES / "textures/entity" / f"amitariel{suffix}.png").convert("RGBA")
-        px = img.load()
-        for x in range(img.width):
-            for y in range(img.height):
-                r, g, b, a = px[x, y]
-                if a:
-                    px[x, y] = fn(r, g, b) + (a,)
-        img.save(RES / "textures/entity" / f"amitariel_p2{suffix}.png")
-
-
 if __name__ == "__main__":
     for name in sys.argv[1:] or ALL:
         model = ALL[name]()
         EXTRAS.get(name, lambda _: None)(model)
         model.export()
-        if name == "amitariel":
-            amitariel_p2()
         if name == "phantom_spear":
             phantom_spear_pure()
         if name == "heart":

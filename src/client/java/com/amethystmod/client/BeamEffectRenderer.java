@@ -30,7 +30,7 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 	private static final int AIM = 0xCCFF4FA8;
 	/** Bright core and soft glow of each colour (amethyst, pure, frost, storm, fire, hot). */
 	private static final int[][] PALETTE = {{CORE, GLOW}, {0xFFF4FFFF, 0x8890D8FF}, {0xFFE8FBFF, 0x8860C8FF},
-			{0xFFFFFFE8, 0x99A8B8FF}, {0xFFFFE8B0, 0x99FF7A20}, {0xFFFFD0E8, 0x99FF3070}};
+			{0xFFFFFFE8, 0x99A8B8FF}, {0xFFFFE8B0, 0x99FF7A20}, {0xFFFFD0E8, 0x99FF3070}, {0xFFE0FFE0, 0x9930FF60}};
 
 	// a unit sphere (longitude x latitude grid), worked out once instead of thousands of sin/cos a frame
 	private static final int LON = 16;
@@ -78,6 +78,10 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 		if (ShaderCompat.shadowPass() || !entity.shouldRender(x, y, z)) {
 			return false;
 		}
+		if (entity.getMode() == BeamEffectEntity.SKY) {
+			// it is all around the camera
+			return true;
+		}
 		return frustum.isVisible(bounds(entity));
 	}
 
@@ -95,6 +99,10 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 			case BeamEffectEntity.RING -> {
 				double r = entity.ringRadius(1.0f) + 1;
 				return new Box(pos.x - r, pos.y - 1, pos.z - r, pos.x + r, pos.y + entity.getBeamWidth() + 1, pos.z + r);
+			}
+			case BeamEffectEntity.MIRROR -> {
+				double r = entity.getLength() + 12;
+				return new Box(pos.x - r, pos.y - r, pos.z - r, pos.x + r, pos.y + r, pos.z + r);
 			}
 			case BeamEffectEntity.WHIRL, BeamEffectEntity.DOME, BeamEffectEntity.FLASH -> {
 				double r = entity.getLength() * 1.2 + 1.5;
@@ -216,6 +224,8 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 				box(e, solid, 0, len, -w * 0.5f, w * 0.5f, -w * 0.5f, w * 0.5f, withAlpha(colors[0], f), scroll * 3, len * 0.25f);
 				box(e, soft, 0, len, -w * 1.6f, w * 1.6f, -w * 1.6f, w * 1.6f, withAlpha(colors[1], f), scroll * 2, len * 0.25f);
 			}
+			case BeamEffectEntity.SKY -> ReflectionSky.render(matrices, buffers, solid, soft, entity, tickDelta);
+			case BeamEffectEntity.MIRROR -> MirrorCrack.render(matrices.peek(), solid, soft, entity, tickDelta);
 			case BeamEffectEntity.SECTOR -> sector(matrices.peek(), solid, soft, entity, tickDelta, time, colors, scroll);
 			case BeamEffectEntity.FLASH -> {
 				float p = entity.progress(tickDelta);
@@ -325,7 +335,8 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 		float pulse = 0.65f + 0.35f * MathHelper.sin(time * (0.15f + p * 0.6f));
 		float alpha = appear * pulse * (0.45f + 0.55f * p);
 		int steps = Math.max(4, (int) (width * outer / 1.5f));
-		int fill = withAlpha(colors[1] & 0x55FFFFFF, alpha);
+		// danger is filled strongly, so it stands out from the violet floor and from the green safe slices
+		int fill = withAlpha(colors[1] & (entity.getColor() == BeamEffectEntity.HOT ? 0x99FFFFFF : 0x55FFFFFF), alpha);
 		int edge = withAlpha(colors[0], appear * (0.6f + 0.4f * pulse));
 		float y = 0.0f;
 		for (int i = 0; i < steps; i++) {
@@ -388,7 +399,7 @@ public class BeamEffectRenderer extends EntityRenderer<BeamEffectEntity> {
 	}
 
 	/** A straight glowing segment between two points: two crossed ribbons, so it reads from any side. */
-	private static void segment(MatrixStack.Entry e, VertexConsumer c, float ax, float ay, float az, float bx, float by, float bz,
+	static void segment(MatrixStack.Entry e, VertexConsumer c, float ax, float ay, float az, float bx, float by, float bz,
 								float w, int color) {
 		quad(e, c, ax, ay - w, az, bx, by - w, bz, bx, by + w, bz, ax, ay + w, az, color, 0, 1);
 		quad(e, c, ax, ay, az - w, bx, by, bz - w, bx, by, bz + w, ax, ay, az + w, color, 0, 1);

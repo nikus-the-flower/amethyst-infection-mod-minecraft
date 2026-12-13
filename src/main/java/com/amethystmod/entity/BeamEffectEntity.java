@@ -25,6 +25,9 @@ import net.minecraft.world.World;
  * <li>SECTOR: a glowing slice of the floor, from ANGLE turning SPEED radians; client only.</li>
  * <li>LINK: a straight beam that fades away; client only.</li>
  * <li>FLASH: a sphere of light that swells and fades; client only.</li>
+ * <li>MIRROR: space itself cracks like a sphere of glass around this point (cracks run up from the floor for
+ * DELAY ticks), then shatters into shards that tumble away while light pours through; client only.</li>
+ * <li>SKY: the sky of Amitariel's reflection, kept on the camera; client only.</li>
  * </ul>
  * Purely visual shapes are made on the client only ({@link #local}, asked for by {@code VisualFx}); the
  * shapes the server checks hits against are real entities, so both sides agree where they are.
@@ -43,6 +46,8 @@ public class BeamEffectEntity extends Entity {
 	public static final int SECTOR = 7;
 	public static final int LINK = 8;
 	public static final int FLASH = 9;
+	public static final int MIRROR = 10;
+	public static final int SKY = 11;
 	/** Colours: the violet of the Amethyst, the white-blue of purified crystal, ice, lightning, fire, and danger. */
 	public static final int AMETHYST = 0;
 	public static final int PURE = 1;
@@ -50,6 +55,8 @@ public class BeamEffectEntity extends Entity {
 	public static final int STORM = 3;
 	public static final int FLAME = 4;
 	public static final int HOT = 5;
+	/** Green: a safe place on the floor. */
+	public static final int SAFE = 6;
 	/** A life of FOREVER keeps the effect until it is discarded (or its owner is gone). */
 	public static final int FOREVER = -1;
 

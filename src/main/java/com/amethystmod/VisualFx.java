@@ -41,6 +41,8 @@ public final class VisualFx {
 	public static final int LINK = 7;
 	/** A bright flash: a sphere of light that swells and fades. args: radius, life, colour. */
 	public static final int FLASH = 8;
+	/** Space cracks like a sphere of glass and shatters. args: radius, crack ticks, life, seed. */
+	public static final int MIRROR = 9;
 
 	// ---- particle patterns (built by the client) ----
 	/** Particles shot in a cone. args: dir x, y, z, count, spread, min speed, max speed. */
@@ -145,6 +147,16 @@ public final class VisualFx {
 
 	public static void flash(ServerWorld world, Vec3d center, float radius, int life, int color) {
 		add(world, FLASH, center, null, radius, life, color);
+	}
+
+	/**
+	 * Space around {@code center} cracks like a sphere of glass of {@code radius}: the cracks run up from the
+	 * floor for {@code crack} ticks (0: it shatters at once), then it breaks into shards. {@code seed} picks the
+	 * pattern, so every player sees the same cracks.
+	 */
+	public static void mirror(ServerWorld world, Vec3d center, float radius, int crack, int seed) {
+		// the last shards break off ~16 ticks after it shatters and tumble for 45
+		add(world, MIRROR, center, null, radius, crack, crack + 64, seed);
 	}
 
 	// ---- particle patterns ---------------------------------------------------------------------

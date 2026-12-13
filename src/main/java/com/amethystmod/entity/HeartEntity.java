@@ -1,5 +1,6 @@
 package com.amethystmod.entity;
 
+import com.amethystmod.FightLog;
 import com.amethystmod.ModParticles;
 import com.amethystmod.VisualFx;
 import com.amethystmod.block.CrystalColor;
@@ -103,6 +104,8 @@ public class HeartEntity extends BossMob {
 	private static final int DEATH_TICKS = 120;
 
 	private BlockPos home;
+	/** The client keeps its animation state here (HeartAnimator). */
+	public Object clientAnim;
 	private Move move = Move.NONE;
 	private int t;
 	private int cooldown = 60;
@@ -158,6 +161,16 @@ public class HeartEntity extends BossMob {
 	/** 0 while shielded by the pylons, then phases 1-4 (the model glows hotter with each). */
 	public int getStage() {
 		return dataTracker.get(STAGE);
+	}
+
+	@Override
+	public String fightAttack() {
+		return move != Move.NONE ? move.name() : transition > 0 ? "phase transition" : "contact";
+	}
+
+	@Override
+	public int fightPhase() {
+		return getStage() + 1;
 	}
 
 	private void setStage(int stage) {
@@ -574,6 +587,13 @@ public class HeartEntity extends BossMob {
 			VisualFx.burst(world, center().add(0, 0.2, 0), 2.0f, 1.4f, 1.6f, 22, BeamEffectEntity.PURE);
 			VisualFx.burst(world, center().add(0, 0.2, 0), 1.0f, 0.9f, 1.0f, 26, BeamEffectEntity.AMETHYST);
 			Cutscenes.shake(world, center(), 70, 5.0f, 30);
+			// its death scene outlasts the game's memory of who hit it last (100 ticks): without a killer
+			// the experience would not drop
+			List<ServerPlayerEntity> near = fighters(ARENA + 20);
+			if (!near.isEmpty()) {
+				attackingPlayer = near.get(0);
+				playerHitTimer = 100;
+			}
 			super.damage(world.getDamageSources().genericKill(), Float.MAX_VALUE);
 		}
 	}
@@ -648,24 +668,17 @@ public class HeartEntity extends BossMob {
 			return;
 		}
 		Vec3d c = center();
-		BossFx.erupt(world, this, c, 9, 8.0f);
+		FightLog.during("phase transition", () -> BossFx.erupt(world, this, c, 9, 8.0f));
 		for (LivingEntity e : Fx.around(world, c, 24, BossFx.foesOf(this))) {
 			Vec3d away = e.getPos().subtract(c).multiply(1, 0, 1).normalize().multiply(2.0);
 			Fx.push(e, away.add(0, 0.7, 0));
 		}
 		Cutscenes.shake(world, c, 50, 3.0f, 16);
 		Fx.sound(world, this, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 5.0f, 0.5f);
+		// no ordinary creatures join the fight: only the Heart's own crystal sentinels
 		switch (getStage()) {
-			case 2 -> summon(world, ModEntities.STALKER, 3);
-			case 3 -> {
-				summon(world, ModEntities.COLOSSUS, 1);
-				summon(world, ModEntities.LURKER, 2);
-				spawnSentinels(world, 1, false);
-			}
-			case 4 -> {
-				spawnSentinels(world, 2, true);
-				summon(world, ModEntities.WALKER, 2);
-			}
+			case 3 -> spawnSentinels(world, 1, false);
+			case 4 -> spawnSentinels(world, 2, true);
 			default -> {
 			}
 		}
@@ -711,24 +724,6 @@ public class HeartEntity extends BossMob {
 	}
 
 	// ---- summons -------------------------------------------------------------------------
-
-	private void summon(ServerWorld world, EntityType<? extends AmethystMob> type, int count) {
-		Vec3d c = center();
-		for (int i = 0; i < count; i++) {
-			AmethystMob mob = type.create(world);
-			if (mob == null) {
-				continue;
-			}
-			double a = random.nextDouble() * Math.PI * 2;
-			double r = 12 + random.nextDouble() * 10;
-			BlockPos pos = BlockPos.ofFloored(c.x + Math.cos(a) * r, home.getY(), c.z + Math.sin(a) * r);
-			mob.refreshPositionAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360, 0);
-			mob.initialize(world, world.getLocalDifficulty(pos), SpawnReason.MOB_SUMMONED, null);
-			world.spawnEntityAndPassengers(mob);
-			BossFx.spike(world, mob.getPos(), 1.0f, 20);
-		}
-		Fx.sound(world, this, SoundEvents.ENTITY_EVOKER_PREPARE_SUMMON, 3.0f, 0.5f);
-	}
 
 	private void spawnSentinels(ServerWorld world, int count, boolean orbiting) {
 		Vec3d c = center();
@@ -829,7 +824,7 @@ public class HeartEntity extends BossMob {
 	private static final Map<Move, Integer> DURATION = new EnumMap<>(Map.ofEntries(
 			Map.entry(Move.ERUPTION, 44), Map.entry(Move.VOLLEY, 56), Map.entry(Move.SHOCKWAVE, 96),
 			Map.entry(Move.RING_BEAMS, 124), Map.entry(Move.WALLS, 40), Map.entry(Move.SENTINELS, 24),
-			Map.entry(Move.SECTORS, 52), Map.entry(Move.PULL_NOVA, 48), Map.entry(Move.FLASH, 56),
+			Map.entry(Move.SECTORS, HeartEntity.SECTOR_WARN + 8), Map.entry(Move.PULL_NOVA, 48), Map.entry(Move.FLASH, 56),
 			Map.entry(Move.PENTAGON, 74), Map.entry(Move.CHASE, 140), Map.entry(Move.SPIRAL, 110),
 			Map.entry(Move.BIG_SPIRAL, 100), Map.entry(Move.DOUBLE_SPIRAL, 110), Map.entry(Move.GROW, 160),
 			Map.entry(Move.RAIN, 160), Map.entry(Move.DEATH_BEAM, 72), Map.entry(Move.SPIRAL_CHASE, 130),
@@ -844,6 +839,7 @@ public class HeartEntity extends BossMob {
 		int stage = getStage();
 		Move chosen = FORCED.isEmpty() ? pick(stage) : FORCED.poll();
 		move = chosen;
+		FightLog.attack(this, chosen.name(), players, FightLog.OPEN);
 		t = 0;
 		spots.clear();
 		waveHit.clear();
@@ -914,6 +910,7 @@ public class HeartEntity extends BossMob {
 	/** After an attack the Heart opens up: the nodes can be hit until the next attack. */
 	private void finish() {
 		move = Move.NONE;
+		FightLog.endAttacks(this);
 		int stage = getStage();
 		if (stage >= 1) {
 			cooldown = OPEN_WINDOW[stage];
@@ -1047,6 +1044,7 @@ public class HeartEntity extends BossMob {
 
 	/** Cuts the current attack short: its beams and bricks disappear. */
 	private void stopAttack() {
+		FightLog.endAttacks(this);
 		running.forEach(HeartBricks.Brick::stop);
 		running.clear();
 		script = List.of();
@@ -1123,7 +1121,7 @@ public class HeartEntity extends BossMob {
 					double perp = Math.abs(dx * Math.sin(a) - dz * Math.cos(a));
 					if (along > 0 && perp < SWEEP_HALF_WIDTH + 0.3 && canHit(p, 12)) {
 						hurt(world, p, 9.0f + stage);
-						Fx.push(p, new Vec3d(-Math.sin(a) * spin, 0.4, Math.cos(a) * spin).multiply(0.8));
+						Fx.push(p, new Vec3d(-Math.sin(a) * spin, 0.1, Math.cos(a) * spin).multiply(0.8));
 					}
 				}
 			}
@@ -1186,16 +1184,19 @@ public class HeartEntity extends BossMob {
 	}
 
 	/** The arena is cut into six slices; the marked ones crystallize. Stand in a pale one. */
+	/** Ticks from the warning to the burst of the sector attack: time to read the floor and walk to a safe slice. */
+	private static final int SECTOR_WARN = 70;
+
 	private void sectors(ServerWorld world, List<ServerPlayerEntity> players) {
 		Vec3d c = center();
 		if (t == 1) {
-			// each slice of the floor glows: hot pink where the crystals will burst, pale where it is safe
+			// each slice of the floor glows: hot red where the crystals will burst, green where it is safe
 			for (int s = 0; s < 6; s++) {
-				VisualFx.sector(world, c, baseAngle + s * Math.PI / 3, Math.PI / 3, 3.5f, (float) ARENA, 44,
-						dangerous[s] ? BeamEffectEntity.HOT : BeamEffectEntity.PURE);
+				VisualFx.sector(world, c, baseAngle + s * Math.PI / 3, Math.PI / 3, 3.5f, (float) ARENA, SECTOR_WARN,
+						dangerous[s] ? BeamEffectEntity.HOT : BeamEffectEntity.SAFE);
 			}
 		}
-		if (t < 44 && t % 6 == 0) {
+		if (t < SECTOR_WARN && t % 6 == 0) {
 			// sparks rising from the dangerous slices, more of them as the moment nears
 			for (int s = 0; s < 6; s++) {
 				if (dangerous[s]) {
@@ -1204,7 +1205,7 @@ public class HeartEntity extends BossMob {
 				}
 			}
 		}
-		if (t == 44) {
+		if (t == SECTOR_WARN) {
 			for (int s = 0; s < 6; s++) {
 				if (!dangerous[s]) {
 					continue;
@@ -1229,7 +1230,7 @@ public class HeartEntity extends BossMob {
 			Cutscenes.shake(world, c, 50, 2.0f, 10);
 			Fx.sound(world, this, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 5.0f, 0.4f);
 		}
-		if (t >= 52) {
+		if (t >= SECTOR_WARN + 8) {
 			finish();
 		}
 	}
@@ -1323,8 +1324,9 @@ public class HeartEntity extends BossMob {
 			Fx.particles(world, ModParticles.PRISM_FLARE, core(), 1 + (600 - finalTicks) / 80, 4.0, 0.3);
 		}
 		if (finalTicks == 0) {
+			FightLog.attack(this, "final blast", players, 2);
 			for (ServerPlayerEntity p : players) {
-				hurt(world, p, 45.0f);
+				FightLog.during("final blast", () -> hurt(world, p, 45.0f));
 				Vec3d away = p.getPos().subtract(center()).multiply(1, 0, 1);
 				Fx.push(p, (away.lengthSquared() < 0.01 ? new Vec3d(1, 0, 0) : away.normalize()).multiply(2.0).add(0, 0.8, 0));
 			}

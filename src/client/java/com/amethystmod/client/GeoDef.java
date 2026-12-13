@@ -113,7 +113,10 @@ public final class GeoDef {
 	 * A model listed here gets a shadow model ({@link #toShadowModelData()}).
 	 */
 	private static final Map<String, java.util.regex.Pattern> SHADOWLESS = Map.of(
-			"amethyst_heart", java.util.regex.Pattern.compile("^(rune_|ring_shard_|ring2_shard_|node_\\d|weak2_\\d|weak3_\\d).*"));
+			"amethyst_heart", java.util.regex.Pattern.compile("^(rune_|ring_shard_|ring2_shard_|node_\\d|weak2_\\d|weak3_\\d).*"),
+			// Amitariel's forms are 150-230 cubes: the shards circling him, the ribbon and the halo cast none
+			"amitariel", java.util.regex.Pattern.compile("^(orbit|tassel).*"),
+			"amitariel_p2", java.util.regex.Pattern.compile("^(orbit|tassel|halo).*"));
 	/** Cubes thinner than this (in pixels) are seams and lines of light: no shadow. */
 	private static final float SHADOW_MIN = 1.5f;
 

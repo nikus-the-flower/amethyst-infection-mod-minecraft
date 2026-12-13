@@ -45,7 +45,8 @@ import java.util.List;
 public final class TowerBuilder {
 	/** Chests get better the higher you climb. */
 	private static RegistryKey<LootTable> chestLoot(int floor) {
-		String tier = floor <= 1 ? "tower_low" : floor <= 4 ? "tower_mid" : "tower_high";
+		// floors 0-4 have chests (the boss hall is floor 5): the last one, the colossus's, gets the best table
+		String tier = floor <= 1 ? "tower_low" : floor <= 3 ? "tower_mid" : "tower_high";
 		return RegistryKey.of(RegistryKeys.LOOT_TABLE, Identifier.of(AmethystMod.MOD_ID, "chests/" + tier));
 	}
 	private static final int LAYERS_PER_TICK = 2;

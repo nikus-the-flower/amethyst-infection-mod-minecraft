@@ -7,6 +7,7 @@ import com.amethystmod.entity.BeamEffectEntity;
 import com.amethystmod.effect.ModEffects;
 import com.amethystmod.entity.CrystalKin;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -71,7 +72,7 @@ public class SwordAbilities {
 		VisualFx.ring(world, ParticleTypes.SNOWFLAKE, center.add(0, 0.3, 0), 0.8, 40, 0.5, 0.05);
 		Fx.particles(world, ParticleTypes.SNOWFLAKE, center.add(0, 0.5, 0), 35, 3.0, 0.05);
 		for (LivingEntity e : Fx.around(world, center, 6, Fx.hostileTo(player))) {
-			e.damage(world.getDamageSources().freeze(), 7.0f);
+			e.damage(world.getDamageSources().create(DamageTypes.FREEZE, player), 7.0f);
 			e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 20 * 6, 3));
 			e.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 20 * 4, 0));
 			e.setFrozenTicks(e.getMinFreezeDamageTicks() + 20 * 6);
@@ -96,7 +97,9 @@ public class SwordAbilities {
 			bolt.refreshPositionAfterTeleport(target.getX(), target.getY(), target.getZ());
 			world.spawnEntity(bolt);
 		}
-		target.damage(world.getDamageSources().lightningBolt(), damage);
+		// right after the sword's own blow the target is briefly immune: without the reset the bolt did (almost) nothing
+		target.timeUntilRegen = 0;
+		Fx.hurtNoKnockback(target, world.getDamageSources().create(DamageTypes.LIGHTNING_BOLT, attacker), damage);
 		Fx.particles(world, ParticleTypes.ELECTRIC_SPARK, target.getPos().add(0, target.getHeight() / 2, 0), 25, 0.5, 0.3);
 	}
 
@@ -145,11 +148,9 @@ public class SwordAbilities {
 	public static boolean voidStep(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
 		Vec3d look = player.getRotationVec(1.0f);
 		Vec3d from = player.getPos();
-		for (double dist = 10.0; dist >= 2.0; dist -= 0.5) {
-			Vec3d offset = look.multiply(dist);
-			if (!world.isSpaceEmpty(player, player.getBoundingBox().offset(offset))) {
-				continue;
-			}
+		double reach = Fx.clearReach(world, player, look, 10.0);
+		if (reach >= 2.0) {
+			Vec3d offset = look.multiply(reach);
 			Box path = new Box(from, from.add(offset)).expand(1.2);
 			for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, path, Fx.hostileTo(player))) {
 				e.damage(world.getDamageSources().playerAttack(player), 11.0f);
@@ -165,9 +166,14 @@ public class SwordAbilities {
 
 	// ---- Purifier's Blade ----------------------------------------------------------
 
+	/** Extra damage of each Purifier's Blade blow against creatures of the amethyst. */
+	private static final float PURIFIER_BONUS = 5.0f;
+
 	public static void purifierHit(ServerWorld world, ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		if (target instanceof CrystalKin) {
-			target.damage(world.getDamageSources().magic(), 10.0f);
+			// the sword's own blow just landed: reset the immunity so the bonus counts in full (it used to vanish)
+			target.timeUntilRegen = 0;
+			Fx.hurtNoKnockback(target, world.getDamageSources().indirectMagic(attacker, attacker), PURIFIER_BONUS);
 			Fx.particles(world, ModParticles.WARD_MOTE, target.getPos().add(0, target.getHeight() / 2, 0), 20, 0.5, 0.08);
 		}
 		attacker.removeStatusEffect(ModEffects.BLIGHT);
@@ -178,7 +184,7 @@ public class SwordAbilities {
 		Vec3d center = player.getPos();
 		InfectionSpread.purgeAround(world, player.getBlockPos(), 7, player.getRandom(), 90);
 		for (LivingEntity e : Fx.around(world, center, 8, t -> t != player && t instanceof CrystalKin && t.isAlive())) {
-			e.damage(world.getDamageSources().magic(), 18.0f);
+			e.damage(world.getDamageSources().indirectMagic(player, player), 18.0f);
 			Vec3d away = e.getPos().subtract(center).multiply(1, 0, 1).normalize().multiply(1.1);
 			Fx.push(e, away.add(0, 0.4, 0));
 		}

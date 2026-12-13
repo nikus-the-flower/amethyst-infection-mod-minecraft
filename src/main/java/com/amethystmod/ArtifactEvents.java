@@ -214,31 +214,63 @@ public class ArtifactEvents {
 
 	// ---- damage and death --------------------------------------------------
 
+	/** Purified armour against the amethyst: per piece, and for the full set (with the amulet on top, multiplied). */
+	private static final float PURIFIED_PIECE = 0.08f;
+	private static final float PURIFIED_SET = 0.40f;
+	private static final float AMULET = 0.15f;
+	/** Share of the usual armour reduction that works against the amethyst's armour-piercing spells. */
+	private static final float SPELL_ARMOUR = 0.5f;
+	/** Last tick each player's amethyst shield struck back: at most one counter every half second. */
+	private static final Map<UUID, Integer> shieldCounter = new HashMap<>();
+
+	/** Whether damage comes from the amethyst: one of its creatures, or something they cast or threw. */
+	public static boolean fromAmethyst(DamageSource source) {
+		Entity attacker = source.getAttacker();
+		Entity direct = source.getSource();
+		return attacker instanceof com.amethystmod.entity.CrystalKin || direct instanceof com.amethystmod.entity.CrystalKin
+				|| (attacker != null && attacker.getType().isIn(AMETHYST_CREATURES));
+	}
+
+	/** How much of the amethyst's damage this wearer's purified armour (and, for players, the amulet) takes away. */
+	public static float amethystReduction(LivingEntity entity) {
+		int pieces = armorPieces(entity, ModArmorMaterials.PURIFIED);
+		float reduction = pieces == 4 ? PURIFIED_SET : pieces * PURIFIED_PIECE;
+		if (entity instanceof ServerPlayerEntity player && !findArtifact(player, ModItems.PURITY_AMULET).isEmpty()) {
+			reduction = 1.0f - (1.0f - reduction) * (1.0f - AMULET);
+		}
+		return reduction;
+	}
+
 	private static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
-		if (reducingDamage || !(entity instanceof ServerPlayerEntity)) {
+		if (reducingDamage) {
 			return true;
 		}
-		// Amethyst shield: whatever it stops gets a crystal burst back
-		if (entity.isBlocking() && entity.getActiveItem().getItem() instanceof com.amethystmod.item.AmethystShieldItem
+		// Amethyst shield: an attack it really stopped (from the front, blockable) gets a crystal burst back
+		if (entity instanceof ServerPlayerEntity && entity.isBlocking() && entity.blockedByShield(source)
+				&& entity.getActiveItem().getItem() instanceof com.amethystmod.item.AmethystShieldItem
 				&& source.getAttacker() instanceof LivingEntity attacker && attacker != entity
-				&& entity.getWorld() instanceof ServerWorld world) {
+				&& entity.getWorld() instanceof ServerWorld world
+				&& entity.age - shieldCounter.getOrDefault(entity.getUuid(), -100) >= 10) {
+			shieldCounter.put(entity.getUuid(), entity.age);
 			attacker.damage(world.getDamageSources().indirectMagic(entity, entity), 5.0f);
 			Fx.push(attacker, attacker.getPos().subtract(entity.getPos()).multiply(1, 0, 1).normalize().multiply(0.9).add(0, 0.3, 0));
 			Fx.particles(world, ModParticles.CRYSTAL_SPARK, attacker.getPos().add(0, attacker.getHeight() / 2, 0), 14, 0.4, 0.15);
 			Fx.sound(world, entity, SoundEvents.BLOCK_AMETHYST_CLUSTER_HIT, 1.0f, 1.6f);
 		}
-		Entity attacker = source.getAttacker();
-		if (attacker == null || !attacker.getType().isIn(AMETHYST_CREATURES)) {
+		// worn by anyone (a player, or an armoured stand-in in the self-test's balance table)
+		if (!fromAmethyst(source)) {
 			return true;
 		}
-		int pieces = armorPieces(entity, ModArmorMaterials.PURIFIED);
-		boolean amulet = !findArtifact((ServerPlayerEntity) entity, ModItems.PURITY_AMULET).isEmpty();
-		if (pieces == 0 && !amulet) {
-			return true;
+		float reduction = amethystReduction(entity);
+		if (source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_ARMOR) && amount > 0) {
+			// the amethyst's spells pierce armour, but not all of it: a share of what the armour would stop
+			float armourLeft = net.minecraft.entity.DamageUtil.getDamageLeft(entity, amount, source, entity.getArmor(),
+					(float) entity.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR_TOUGHNESS));
+			float armour = SPELL_ARMOUR * (1.0f - armourLeft / amount);
+			reduction = 1.0f - (1.0f - reduction) * (1.0f - armour);
 		}
-		float reduction = pieces == 4 ? 0.8f : pieces * 0.15f;
-		if (amulet) {
-			reduction = 1.0f - (1.0f - reduction) * 0.75f;
+		if (reduction <= 0) {
+			return true;
 		}
 		reducingDamage = true;
 		try {
@@ -259,6 +291,7 @@ public class ArtifactEvents {
 			return true;
 		}
 		totem.decrement(1);
+		FightLog.event(player, "a crystal totem saved them from " + source.getName());
 		player.setHealth(10.0f);
 		player.clearStatusEffects();
 		player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 20 * 15, 2));

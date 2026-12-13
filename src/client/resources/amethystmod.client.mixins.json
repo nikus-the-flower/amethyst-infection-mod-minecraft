@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.amethystmod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["LogoDrawerMixin", "CameraMixin"],
+  "client": ["LogoDrawerMixin", "CameraMixin", "DownloadingTerrainScreenMixin", "ReflectionSkyMixin"],
   "injectors": {"defaultRequire": 1}
 }

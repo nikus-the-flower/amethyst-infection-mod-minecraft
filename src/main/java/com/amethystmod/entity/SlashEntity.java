@@ -98,7 +98,9 @@ public class SlashEntity extends Entity {
 		for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, box,
 				e -> owner == null ? e.isAlive() : Fx.hostileTo(owner).test(e))) {
 			if (cut.add(e.getId())) {
-				DamageSource source = owner == null ? world.getDamageSources().magic() : world.getDamageSources().playerAttack(owner);
+				// the slash is the direct source: the fight log credits it to the blade, not to what is in hand now
+				DamageSource source = owner == null ? world.getDamageSources().magic()
+						: world.getDamageSources().create(net.minecraft.entity.damage.DamageTypes.PLAYER_ATTACK, this, owner);
 				e.timeUntilRegen = 0;
 				e.damage(source, damage);
 				Fx.push(e, dir.multiply(0.45).add(0, 0.2, 0));

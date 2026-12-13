@@ -57,8 +57,10 @@ class Part:
 
 
 class Model:
-    def __init__(self, name, anim, seed=1):
+    def __init__(self, name, anim, seed=1, sparkles=True):
         self.name, self.anim = name, anim
+        # white sparkle pixels on crystal, gold and armour faces (off for Amitariel's forms)
+        self.sparkles = sparkles
         self.parts = {}
         self.order = []
         self.rng = random.Random(seed)
@@ -208,7 +210,7 @@ class Model:
                 main.putpixel((px, py), tuple(col) + (255,))
                 if glowing:
                     glow.putpixel((px, py), (min(255, col[0] + 35), min(255, col[1] + 35), min(255, col[2] + 35), 255))
-                elif crystalline and rng.random() < 0.07:
+                elif crystalline and rng.random() < 0.07 and self.sparkles:
                     main.putpixel((px, py), (245, 230, 255, 255))
                     glow.putpixel((px, py), (240, 210, 255, 150))
 

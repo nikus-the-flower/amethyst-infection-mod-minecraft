@@ -73,7 +73,9 @@ final class HeartBricks {
 			for (LivingEntity e : heart.arenaFoes(world)) {
 				if (e.isAlive() && Fx.distanceSq(e.getBoundingBox(), at) <= radius * radius && canHit(e, every)) {
 					heart.hurt(world, e, damage);
-					Fx.push(e, new Vec3d(0, up, 0));
+					if (up > 0) {
+						Fx.push(e, new Vec3d(0, up, 0));
+					}
 				}
 			}
 		}
@@ -92,7 +94,8 @@ final class HeartBricks {
 				}
 				Vec3d at = pendingPos.get(i);
 				BossFx.spike(world, at, size * (0.85f + random().nextFloat() * 0.3f), 18 + (int) (size * 4));
-				hitAround(world, at, radius, damage, 0.6, 10);
+				// only the big crystals throw you up; the many small ones only hurt
+				hitAround(world, at, radius, damage, size >= 2.0f ? 0.6 : 0.0, 10);
 				pendingAt.remove(i);
 				pendingPos.remove(i);
 			}
@@ -293,7 +296,7 @@ final class HeartBricks {
 					// the crystal starts falling now and lands FALL_TICKS later
 					com.amethystmod.VisualFx.falling(world, at, 0.9f + random().nextFloat() * 0.3f, CrystalEffectEntity.FALL_TICKS + 14);
 				} else if (landAt.get(i) + CrystalEffectEntity.FALL_TICKS <= t) {
-					hitAround(world, at, RADIUS, 8.0f + 2 * stage(), 0.5, 8);
+					hitAround(world, at, RADIUS, 8.0f + 2 * stage(), 0.0, 8);
 					falling.remove(i);
 					landAt.remove(i);
 				}

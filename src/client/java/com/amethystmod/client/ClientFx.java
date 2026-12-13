@@ -113,7 +113,7 @@ public final class ClientFx {
 
 	// ---- commands ---------------------------------------------------------------------------------
 
-	private static void add(ClientWorld world, Entity entity) {
+	static void add(ClientWorld world, Entity entity) {
 		if (entity != null) {
 			entity.setId(nextId--);
 			if (nextId > -1000) {
@@ -168,6 +168,15 @@ public final class ClientFx {
 					e.setPitch(cmd.arg(2));
 					e.setLength(cmd.arg(3));
 					e.setColor(cmd.intArg(5));
+				}
+				add(world, e);
+			}
+			case VisualFx.MIRROR -> {
+				BeamEffectEntity e = BeamEffectEntity.local(world, pos, BeamEffectEntity.MIRROR, cmd.intArg(2));
+				if (e != null) {
+					e.setLength(cmd.arg(0));
+					e.setDelay(cmd.intArg(1));
+					e.setSpeed(cmd.arg(3));
 				}
 				add(world, e);
 			}

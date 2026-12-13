@@ -63,7 +63,9 @@ public class CrystalArrowEntity extends PersistentProjectileEntity {
 			return;
 		}
 		LivingEntity shooter = getOwner() instanceof LivingEntity l ? l : null;
-		for (LivingEntity e : Fx.around(world, at, 3.0, t -> t != shooter && t != direct && t.isAlive() && !(t instanceof CrystalKin))) {
+		// the shards hit the enemies around, creatures of the amethyst included, but never players
+		for (LivingEntity e : Fx.around(world, at, 3.0, t -> t != shooter && t != direct && t.isAlive() && !t.isSpectator()
+				&& !(t instanceof net.minecraft.entity.player.PlayerEntity))) {
 			e.damage(world.getDamageSources().arrow(this, shooter), 5.0f);
 			e.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 100, 0));
 		}

@@ -177,7 +177,7 @@ public class PhantomSpearEntity extends Entity {
 			if (e.getBoundingBox().expand(0.3).raycast(pos, next).isPresent()) {
 				e.timeUntilRegen = 0;
 				e.damage(world.getDamageSources().indirectMagic(this, source), damage);
-				Fx.push(e, dir.multiply(0.6).add(0, 0.3, 0));
+				Fx.push(e, dir.multiply(0.6).add(0, 0.1, 0));
 				if (!pure) {
 					AmethystMob.infect(e, 100);
 				}

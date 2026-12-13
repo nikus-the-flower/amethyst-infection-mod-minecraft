@@ -21,11 +21,14 @@ public class ModEntityRenderers {
 		geo(ModEntities.COLOSSUS, "geode_colossus", 1.8f, 1.0f);
 		geo(ModEntities.DRIFTER, "celestial_drifter", 0.8f, 1.0f);
 		{
-			GeoDef def = GeoDef.load("amitariel");
-			EntityModelLayer layer = new EntityModelLayer(Identifier.of(AmethystMod.MOD_ID, "amitariel"), "main");
-			EntityModelLayerRegistry.registerModelLayer(layer, def::toModelData);
-			EntityRendererRegistry.register(ModEntities.AMITARIEL, ctx -> new GeoRenderer<>(ctx, def, layer,
-					e -> e.getPhase() == 2 ? "amitariel_p2" : "amitariel", 0.7f, 1.0f));
+			// two forms, two models: the apostle, then his true form in phase 2
+			GeoDef first = GeoDef.load("amitariel");
+			GeoDef second = GeoDef.load("amitariel_p2");
+			EntityModelLayer firstLayer = new EntityModelLayer(Identifier.of(AmethystMod.MOD_ID, "amitariel"), "main");
+			EntityModelLayer secondLayer = new EntityModelLayer(Identifier.of(AmethystMod.MOD_ID, "amitariel_p2"), "main");
+			EntityModelLayerRegistry.registerModelLayer(firstLayer, first::toModelData);
+			EntityModelLayerRegistry.registerModelLayer(secondLayer, second::toModelData);
+			EntityRendererRegistry.register(ModEntities.AMITARIEL, ctx -> new AmitarielRenderer(ctx, first, firstLayer, second, secondLayer));
 		}
 		{
 			GeoDef def = GeoDef.load("amethyst_heart");

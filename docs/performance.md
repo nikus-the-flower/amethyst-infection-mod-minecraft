@@ -82,6 +82,9 @@ on their own, so compare them with care.
   - `ModBlocks.isCrystal` through a Set;
   - spawn checks do the cheap tests first, entity searches last;
   - static maps are cleared on DISCONNECT and SERVER_STOPPED.
+- **The fight log (`FightLog`)** costs nothing outside boss fights: its hooks (damage, death, swings,
+  healing, attacks) return at once while no fight is open, and a fight is polled once a second for
+  phases and range. Counters are plain fields; the report is written only when the fight ends.
 
 ### Client rendering
 - **`ShaderCompat.shadowPass()`** tells whether the Iris shadow map is being drawn right now (through
@@ -98,13 +101,28 @@ on their own, so compare them with care.
     geometry of the two layers;
   - the pose is copied from the main model (`GlowModels.copyPose`); the cache is cleared on resource
     reload.
-- **A simplified shadow model** (`GeoDef.toShadowModelData`, the `SHADOWLESS` rule). Only the Heart
-  has one for now: about 100 cubes instead of 305.
+- **A simplified shadow model** (`GeoDef.toShadowModelData`, the `SHADOWLESS` rule). The Heart has
+  one (about 150 cubes instead of 354), and so do both of Amitariel's forms (151 and 206 cubes; the
+  orbiting shards, the spear ribbon and the halo cast no shadow).
   - Removed: runes, shard rings, glowing nodes, cubes thinner than 1.5 px.
   - Body segments of the same height are merged into one block.
   - The set of parts is the same, so the pose matches the main model. In shadows the model is drawn
     with the `entitySolid` layer, so transparent pixels make no holes.
   - The Heart's floor tendrils were removed from the model entirely in 0.2.0 (hidden under the arena).
+- **Amitariel's reflection** (`world/Reflection.java`) is built once, the first time a fight starts (about
+  25 000 blocks, a one-off pause hidden in the hall cracking). While a fight runs there, its 36 chunks are
+  force-loaded (empty void, so cheap) and released when the fight ends.
+  Iris rebuilds its pipeline on every change of world, using the programs the pack has for that kind of
+  world. The reflection's dimension type uses the overworld's effects, so it gets the overworld's programs
+  (already compiled): about a second. With the End's effects it was 10+ seconds the first time.
+  Its sky (`client/ReflectionSky.java`) is one client-only effect on the camera: an opaque dome (2 304 quads,
+  both windings, one 2048×1024 texture from `tools/gen_sky.py`) plus about 500 quads of mirror and shards, only
+  there, never in the shadow pass. The dome hides a shader pack's own sky and moon, and is cut flat under y 176 so
+  clouds (Complementary's sit at y 192) stay behind it; without a pack
+  `ReflectionSkyMixin` skips the vanilla sky and clouds there.
+- **The mirror cracking** (`client/MirrorCrack.java`, a client-only `BeamEffectEntity`) builds its pattern once
+  per effect (about 400 crack pieces and 200 shards) and draws it as plain quads: about 4 000 at the peak,
+  for under three seconds, only when someone enters or leaves the reflection.
 - **`CrystalEffectRenderer`** draws effects as faces straight through `VertexConsumer`, without cube
   models.
   - **Crystal:** a six-sided prism with a point and two small four-sided ones: 28 body faces and 12
@@ -220,7 +238,13 @@ on their own, so compare them with care.
 - **Glow textures** are drawn with the `eyes` layer (additive): black adds nothing. Additive light is
   almost invisible on a light floor, so danger zones need a translucent fill
   (`entityTranslucentEmissive`).
-- **Self-test bots are FakePlayers**; skip them when sending packets.
+- **Self-test bots are FakePlayers**; skip them when sending packets. They are never hurt
+  (`isInvulnerableTo` is always true) and are not in the world, so entity searches never find them:
+  measure damage on real mobs (the balance table's armoured husk stand-ins, `SelfTest.STAND_INS`),
+  and use `BossMob.areaTargets` for attacks on everyone in the fight.
+- **Extra damage in `postHit`** (sword passives) lands while the target is still immune from the
+  sword's own blow and is swallowed. Reset `timeUntilRegen` first, and pass the attacker so kill
+  credit and Looting work.
 
 ---
 
@@ -241,7 +265,20 @@ on their own, so compare them with care.
      pack itself, render distance.
    - If the GPU is low and FPS is below the monitor's refresh rate, the limit is the CPU: look at the
      profile.
-5. **Change one thing at a time.** Otherwise the contributions can't be told apart (as happened with
+5. **Server stalls** (mobs freeze, hits land seconds late, "Can't keep up" in the log): look for
+   `[stall]` lines in `logs/latest.log`. `StallWatch` writes the server thread's stack at 0.5 s and 2 s
+   into a long tick or a long gap between ticks (players' packets and other mods' tasks run there; the
+   mod's own frames are marked `>>`), then the stall's length and its share of GC pauses, and every GC
+   pause over 200 ms with its cause. A stall that is mostly GC stops the client too. If the server
+   thread sits in `ServerChunkManager` running a task from another thread, it is loading a chunk that
+   thread asked for; the report then adds that thread's stack.
+   - Never load or generate chunks in the server tick on demand (a teleport target, a search): keep
+     them ready with a chunk ticket ahead of time and read them with `getWorldChunk`, which does not
+     wait. The rift's landing spots work this way (`AmethystWorld.prepareArrivals`).
+   - Other mods' generator threads can hit the same trap in vanilla code: Distant Horizons placing a
+     village made each cat look up the witch hut in the real world (1–2 s each).
+     `servermixin/CatEntityMixin` skips that lookup off the server thread.
+6. **Change one thing at a time.** Otherwise the contributions can't be told apart (as happened with
    "stage 1 + 16 chunks").
 
 **Recommendations for players:**
