@@ -1232,7 +1232,7 @@ def export_filan_pit_and_bunker() -> HouseBuilder:
         # Pit: Ricardo's camp chest
         {"pos": [rcx + 2, floor_y, rcz - 1], "facing": "west", "loot": "crater", "extras": []},
         # Floor 1: Security reception chest
-        {"pos": [-17, f1 + 1, 12], "facing": "north", "loot": "crater", "extras": ["item:amethystmod:purified_bread:6"]},
+        {"pos": [-17, f1 + 1, 12], "facing": "north", "loot": "crater", "extras": ["item:amethystmod:purified_crystal_bread:6"]},
         # Floor 1: Barracks armory chest
         {"pos": [0, f1 + 1, -18], "facing": "south", "loot": "crater", "extras": []},
         # Floor 2: Command Archive chest
@@ -1240,7 +1240,7 @@ def export_filan_pit_and_bunker() -> HouseBuilder:
         # Floor 2: Generator technical chest
         {"pos": [18, f2 + 1, -25], "facing": "south", "loot": "crater", "extras": ["lore:crater_diary"]},
         # Floor 2: Hydroponics ration chest
-        {"pos": [18, f2 + 1, 23], "facing": "north", "loot": "crater", "extras": ["item:amethystmod:purified_apple:2"]},
+        {"pos": [18, f2 + 1, 23], "facing": "north", "loot": "crater", "extras": ["item:amethystmod:purified_crystal_apple:2"]},
         # Floor 3 Sanctum: THE SHARD OF PURITY!
         {"pos": [0, f3 + 3, -4], "facing": "south", "loot": "crater", "extras": ["artifact:purity_shard", "lore:crater_secret"]},
     ]
@@ -1651,8 +1651,8 @@ def build_silver_order_underground(
             work[(wx, cy - 1, wz)] = "minecraft:cobweb"
 
     so_chests = [
-        {"pos": [-4, fy + 1, -9], "facing": "south", "loot": "crater", "extras": ["item:amethystmod:purified_bread:4"]},
-        {"pos": [15, fy + 1, -2], "facing": "west", "loot": "crater", "extras": ["item:amethystmod:purified_apple:1"]},
+        {"pos": [-4, fy + 1, -9], "facing": "south", "loot": "crater", "extras": ["item:amethystmod:purified_crystal_bread:4"]},
+        {"pos": [15, fy + 1, -2], "facing": "west", "loot": "crater", "extras": ["item:amethystmod:purified_crystal_apple:1"]},
     ]
     for c in so_chests:
         work[tuple(c["pos"])] = f"minecraft:chest[facing={c['facing']},type=single]"
@@ -1686,7 +1686,7 @@ def export_filan_surface():
          [],
          [("amethystmod:void_lurker", 0, 1, 0)]),
         ("filan_embassy", "filan_embassy.json.gz", -2, "minecraft:stone_bricks",
-         [("embassy", 0, 1, 0, "crater", ["item:amethystmod:purified_bread:4"])],
+         [("embassy", 0, 1, 0, "crater", ["item:amethystmod:purified_crystal_bread:4"])],
          [("amethystmod:amethyst_stalker", 0, 1, 0)]),
         ("filan_south_gate", "filan_south_gate.json.gz", -3, "minecraft:stone_bricks",
          [],
