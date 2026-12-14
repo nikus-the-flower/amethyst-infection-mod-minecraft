@@ -11,8 +11,8 @@ import java.util.List;
  *   <li>{@code CRATER}: ruins of Filan — the pit with Ricardo and the Purification Altar, the reworked
  *       3-floor Prismarine Bunker (holds the Shard of Purity), and 6 authentic Season 2 surface ruins
  *       (including the Library and its intact tuff archive basement).</li>
- *   <li>{@code CASTLE}: the Emperor's Palace — a grand ruined imperial palace in stone, weathered copper
- *       and orange stained glass (holds the Crown of the Emperor).</li>
+ *   <li>{@code CASTLE}: the Emperor's Palace — a grand ruined imperial palace in deepslate gothic, with orange
+ *       stained glass and no copper (holds the Crown of the Emperor).</li>
  * </ul>
  */
 public final class SiteDesigns {
@@ -63,7 +63,7 @@ public final class SiteDesigns {
 		);
 	}
 
-	/** The Emperor's Palace ruins (Imperial stone, weathered copper domes, orange stained glass, redstone axis). */
+	/** The Emperor's Palace ruins (deepslate gothic, orange stained glass, a redstone axis, no copper). */
 	public static List<Blueprint.SitePiece> palacePieces(long seed) {
 		return List.of(
 				new Blueprint.SitePiece("emperor_palace", 0, 0, SiteLoader.load("emperor_palace", seed), true)

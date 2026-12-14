@@ -38,7 +38,9 @@ for f in (assets / "blockstates").glob("*.json"):
         if not model_exists(ref):
             problems.append(f"blockstate {f.name}: missing model {ref}")
 
-main_src = "\n".join(p.read_text(encoding="utf-8") for p in (root / "src").rglob("*.java"))
+# The cutscene packages register scene actors and effects by name; they are not game content.
+main_src = "\n".join(p.read_text(encoding="utf-8") for p in (root / "src").rglob("*.java")
+                     if "cutscene" not in p.parts)
 registered_items = set(re.findall(r'register\("([a-z_]+)"', main_src))
 lang = json.loads((assets / "lang/en_us.json").read_text(encoding="utf-8"))
 lang_ru = json.loads((assets / "lang/ru_ru.json").read_text(encoding="utf-8"))
