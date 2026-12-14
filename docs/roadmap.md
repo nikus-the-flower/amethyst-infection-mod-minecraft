@@ -36,11 +36,14 @@ confirmed.
    playtest are in; next a second playtest and the balance table's gaps.
 5. Ruins and story: fixed places, the map and the scroll, Filan, the Centre and
    the palace with their loot, lore texts, the Amethyst Projection
-   (sections 9, 10, 15).
+   (sections 9, 10, 15). Partly done: the fixed places and the new buildings
+   are in; the map, the scroll, the loot, the in-game texts, the lore and the
+   Projection are left.
 6. Infection rework (section 11, its own plan document first).
 7. Cutscene system, then the Heart ending, the end screen and Heart balance
-   (sections 8a, 8).
-8. Structure placement (section 16).
+   (sections 8a, 8). Mostly done: the system, the intro, the ending and the
+   end screen are in; Heart balance is left.
+8. **Done.** Structure placement (section 16).
 9. A full playthrough and polish.
 
 ## 1. Purified apples
@@ -219,6 +222,18 @@ Also:
 
 ## 9. Ruins and the way to them
 
+**Status:** the fixed places and the new buildings are done. Each site has
+its own coordinates (`WorldSites.Kind`: the house at -320 260, the Centre at
+480 320, Filan at 520 -480, the palace at -580 -540) and moves at most 120
+blocks to the flattest dry ground near them. The buildings are prepared
+structures (`data/amethystmod/sites`, written by `tools/build_mod_sites.py`):
+a new cottage as the house, the Centre with the Chaos Flask in its church,
+Filan with the pit, Ricardo, the altar and the bunker holding the Shard of
+Purity, and the palace with the crown. The relics moved on purpose (see
+[progression.md](progression.md)). Left: the map, the scroll, each place's
+loot, and the in-game texts that still describe the old ruins (the guide,
+Ricardo's altar quest, the note), to be redone after the final playthroughs.
+
 ### Fixed places
 
 - Replace the random placement of the starting house and the three ruins
@@ -256,7 +271,7 @@ Rework the three ruins one at a time, with purified apples in their loot
   bunker below is reworked and holds nothing amethyst except purified things.
 - **The square → ruins of the Centre,** improved. Amethyst and ordinary loot.
 - **The castle → the Emperor's palace.**
-- The starting house stays as it is.
+- The starting house is replaced by a new cottage (done).
 
 Loot follows the rule in [progression.md](progression.md#loot-rule) and is set
 for each place as it is reworked.
@@ -308,7 +323,12 @@ document comes first, as for the previous rework
 - Asset generators are out of sync with the committed resources: never run
   `tools/gen_all.py`. `tools/item3d.py` still builds models for the removed
   items (crystal hammer, flame and frost blades and staffs, storm blade, void
-  edge); remove those calls, and build one model at a time until then.
+  edge); remove those calls, and build one model at a time until then. The
+  removed items are also still in `gen_content.py`, `lang_uk.py`,
+  `gen_textures.py`, `guide_text.py` and `gen_story.py`: running any of them
+  brings back their files or language keys.
+- `AMETHYST_MOD_OVERVIEW.md` describes 0.2.0 and needs rewriting for 1.0.0
+  (with the in-game texts, after the final playthroughs).
 - The self-test keeps its world in `run/selftest_world`; a finished Heart or
   Ametiriel there makes later runs fail, so move it aside before a run.
 - The item table page made earlier (a claude.ai artifact) shows the items
@@ -336,7 +356,10 @@ Per [progression.md](progression.md):
 
 ## 14. New models
 
-New models were made in `tools/concepts/` (see the README in each folder):
+New models were made in `tools/concepts/` (see the README in each folder).
+That folder is kept on the author's machine, not in git, except the sources
+`tools/build_mod_sites.py` reads (`ruins/` v2 variants, the extractor, the
+library original, `spawn_house/`):
 
 - `ametiriel/crown/`: Ametiriel, both forms;
 - `ametiriel/rift/`: the Amethyst Projection, both forms (section 15);
@@ -400,6 +423,13 @@ Seen in the first playtest (2026-12-13):
 To do: place sites on flatter ground or level the ground under them (fill to
 the floor, then blend the edges with the local soil), and make foundations
 from the structure's own blocks, filled solid, not single pillars.
+
+**Done:** sites pick the flattest dry ground near their fixed place (section
+9); `SiteBuilder` levels the ground under each building, fills the
+foundation solid with the structure's own foundation block and blends the
+edges into the local soil. The tower's rock mound is filled solid and blends
+into the ground by radius 38, with a clear way down from the south door.
+Still to see in a real game on several seeds.
 
 ## 17. Heart fight fixes from playtesting
 

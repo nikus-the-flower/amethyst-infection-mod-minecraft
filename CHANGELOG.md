@@ -2,7 +2,18 @@
 
 Newest version first.
 
-## Unreleased
+## 1.0.0 (unreleased)
+
+> **Servers and players must update together:** the network protocol changed (cutscenes and the ending), so 0.2.0 and 1.0.0 can't connect to each other. Worlds from 0.2.0 load, but lose the removed items (see Items). Their story sites keep the places they had: ruins already built stay as they were, and ruins not built yet go up as the new buildings in their old place.
+
+### Story sites
+- The starting house and the three ruins are new, built from prepared structures:
+  - a new cottage as the starting house, with its four beds and the note on the lectern;
+  - **the ruins of the Centre** (were the plaza ruins): a ruined square and seven buildings around it; the Chaos Flask lies in the church;
+  - **the ruins of Filan** (were the sunken ruins): the pit with Ricardo and the altar in front of a three-floor bunker that holds the Shard of Purity, and six ruins on the surface around it, the library with its archive among them; nothing amethyst is built into them;
+  - **the Emperor's palace** (was the castle): a ruined deepslate palace with orange glass; the Emperor's Crown lies behind the throne.
+- In a new world the four places stand in the same spots every time, within about 800 blocks of the tower: the house to the south-west, the Centre to the south-east, Filan to the north-east, the palace to the north-west. Each moves at most 120 blocks to find flat, dry ground, and every building sits on the ground under it. Ruins are built when a player comes within 260 blocks (was 200).
+- The tower no longer stands on a disc over a dug-out pit: its rock mound is filled solid and blends into the ground around it, and the way from its south door down to the ground is clear.
 
 ### Cutscenes
 

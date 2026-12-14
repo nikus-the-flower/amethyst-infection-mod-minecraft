@@ -164,7 +164,7 @@ cascades, no item showers), no blocks placed by the wreck.
 | 2, floor | four jagged trenches from 6 to 29.6 blocks out, 1 to 6 deep; never the centre (r ≤ 5.5), the paths south door → centre and breach → centre (5 wide), the pylon pedestals or the columns' feet | 1,201 |
 | 3, fall | The dome, spire and upper masonry fall. The remaining wall and column bases are 2–4 blocks high | 21,174 |
 
-Counts from the test run on a fresh temple (16,683 in all); a temple players
+Counts from the test run on a fresh temple (22,445 in all); a temple players
 changed loses fewer.
 
 The south door, the platform, the spur, the centre where the Heart stood and the walk
@@ -185,8 +185,8 @@ dedicated server never loads that code.
 - Everything else stays: villagers, pets, other mods' creatures, the bosses
   (their spawn eggs still work), infection cores (they fade on their own once
   the Heart is defeated).
-- The purification after Amitariel is untouched. The Amethyst world keeps
-  its creatures and the wrecked arena.
+- The infection stops and fades as after a won Heart fight (see `finish`
+  above). The Amethyst world keeps its creatures and the wrecked arena.
 
 ## The final screen
 

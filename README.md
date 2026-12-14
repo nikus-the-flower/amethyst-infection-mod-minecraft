@@ -5,15 +5,15 @@ A Fabric mod for **Minecraft 1.21.1** (Java 21). The amethyst infection spreads 
 ## What's in the mod
 
 - **Spreading infection**: infected blocks, growing crystals and the Amethyst Blight effect, driven by a lag-safe, budgeted engine (`/gamerule amethystInfectionSpeed`).
-- **Story sites**: a starting village house, plaza ruins, underground ruins and a ruined castle, plus the Amethyst Tower in the center of the world.
-- **Two bosses**: Amitariel, Apostle of the Amethyst, and the five-stage Amethyst Heart, with cutscenes.
+- **Story sites**: a starting cottage, the ruins of the Centre, the ruins of Filan with its bunker, and the Emperor's palace, plus the Amethyst Tower in the center of the world.
+- **Two bosses**: Amitariel, Apostle of the Amethyst, and the five-stage Amethyst Heart, with cutscenes and a cinematic ending.
 - **The Amethyst world**: a separate dimension with five biomes and a temple, reached through a rift.
 - **Creatures**: Amethyst Stalker, Crystal Weaver, Shard-Walker, Void-Crystal Lurker, Geode Colossus, Celestial Drifter, and the trader Ricardo.
 - **Gear**: swords, staffs, hammers and spears with abilities, a bow, a shield, two armor sets, artifacts, food.
 - **Purification altar**: three relics and a ritual that turns amethyst gear into purified gear.
 - **In-game guide**: the Amethyst Compendium.
 
-Languages: English (base), Russian, Ukrainian. The lore texts are not written yet. See [AMETHYST_MOD_OVERVIEW.md](AMETHYST_MOD_OVERVIEW.md) for the full description.
+Languages: English (base), Russian, Ukrainian. The lore texts are not written yet. See [CHANGELOG.md](CHANGELOG.md) for what changed in 1.0.0; [AMETHYST_MOD_OVERVIEW.md](AMETHYST_MOD_OVERVIEW.md) still describes 0.2.0.
 
 ## Made with AI
 

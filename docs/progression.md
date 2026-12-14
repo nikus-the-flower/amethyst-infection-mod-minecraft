@@ -2,19 +2,23 @@
 
 Which items the mod keeps, where each one comes from, and the way the player
 goes through the mod. The work itself is tracked in [roadmap.md](roadmap.md);
-the story in [lore.md](lore.md). Nothing here is built yet.
+the story in [lore.md](lore.md). Parts marked **Done** are built; the rest is
+still a plan.
 
 ## The places
 
-| Place | Today in the code | What it becomes |
+**Done:** the four places are built as below (the house, Filan, the Centre and
+the palace from prepared structures, at fixed places; see roadmap section 9).
+
+| Place | Before | Now |
 |---|---|---|
-| The house | Starting house, the spawn | Stays as it is: its own building, the spawn. |
-| Filan | The crater (sunken ruins, Ricardo, the altar) | Ruins of Filan: ruins on the surface, the ruined library, and a pit in front of the bunker entrance where Ricardo and the altar stand. The bunker below is reworked. |
-| The Centre | The ruins square | Ruins of the Centre, improved. |
-| The Emperor's palace | The castle | Reworked into the Emperor's palace. |
+| The house | Starting house, the spawn | A new cottage, the spawn. |
+| Filan | The crater (sunken ruins, Ricardo, the altar) | Ruins of Filan: ruins on the surface, the ruined library, and a pit in front of the bunker entrance where Ricardo and the altar stand. The bunker below holds the Shard of Purity. |
+| The Centre | The ruins square | Ruins of the Centre: a ruined square and seven buildings; the Chaos Flask lies in the church. |
+| The Emperor's palace | The castle | The Emperor's palace, with the crown behind the throne. |
 | The Amethyst tower | The tower | The end of the game: Ametiriel, then the Heart. The player comes here fully prepared. |
 
-The loot of each place is set when that place is reworked.
+The loot of each place is still to be set (after the final playthroughs).
 
 ### Loot rule
 
@@ -26,10 +30,10 @@ The loot of each place is set when that place is reworked.
 ## The way through the mod
 
 1. **The house.** The player starts with vanilla things.
-2. **Filan.** Ricardo and his shop, the altar, the Chaos Flask, purified
-   amethyst in the ruins.
+2. **Filan.** Ricardo and his shop, the altar, the Shard of Purity in the
+   bunker, purified amethyst in the ruins.
 3. **The Centre.** Amethyst armour (also craftable), wings, the shield, the
-   Shard of Purity.
+   Chaos Flask.
 4. **The Emperor's palace.** The Crown of the Emperor.
 5. **The altar.** With the three relics on its pedestals the altar works. It
    turns amethyst armour and the amethyst sword into purified ones, free of

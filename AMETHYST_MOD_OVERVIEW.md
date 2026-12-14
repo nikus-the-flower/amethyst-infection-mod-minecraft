@@ -1,5 +1,9 @@
 # Amethyst Infection: mod overview
 
+> **Out of date:** this describes version 0.2.0. Much changed for 1.0.0 (removed
+> items, new ruins, Ricardo's shop, the cutscenes and the ending); see
+> [CHANGELOG.md](CHANGELOG.md) until this page is rewritten.
+
 A mod for **Minecraft 1.21.1 on Fabric** (Java 21). Languages: English (base), Russian, Ukrainian.
 Mod version: 0.2.0. Author: nikus. The lore (the story of the world) is not written yet: the story page texts are placeholders.
 
