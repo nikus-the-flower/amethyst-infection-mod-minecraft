@@ -1,0 +1,39 @@
+{
+  "comment": "The Heart awakens (7 s). The server: the AN_AWAKEN pose, the ring of spikes at 120, the pylons at the end (HeartEntity.introTick). Points: heart (follows the Heart, its feet), arena (the arena's centre). The temple's door is to the south (+Z).",
+  "duration": 140,
+  "anchors": ["heart", "arena"],
+  "camera": [
+    {"t": 0, "anchor": "heart", "pos": [8, 21, 23], "look_at": [0, 6, 0], "fov": 70},
+    {"t": 40, "pos": [-5, 18, 22], "look_at": [0, 6, 0]},
+    {"t": 75, "pos": [-12, 10, 15], "look_at": [0, 6.5, 0], "fov": 62, "ease": "in_out"},
+    {"t": 112, "pos": [-3, 7.5, 9], "look_at": [0, 6.5, 0], "fov": 52, "curve": "hold"},
+    {"t": 120, "pos": [0, 2.5, 17], "look_at": [0, 9, 0], "fov": 78, "roll": 4, "cut": true, "ease": "out"},
+    {"t": 128, "pos": [0, 3.2, 19], "look_at": [0, 9, 0], "fov": 74, "ease": "in_out"},
+    {"t": 140, "player": true}
+  ],
+  "letterbox": [{"from": 0, "to": 140, "size": 0.11, "in": 10, "out": 14}],
+  "fades": [{"from": 0, "to": 10, "color": "#000000", "out": 10}],
+  "flashes": [{"at": 120, "color": "#F0E0FF", "alpha": 0.75, "in": 1, "out": 16}],
+  "titles": [
+    {"from": 18, "to": 112, "title": "title.amethystmod.heart", "subtitle": "title.amethystmod.heart.sub", "in": 12, "out": 18,
+      "color": "#C77DFF", "subtitle_color": "#FF8CFF", "scale": 4}
+  ],
+  "sounds": [
+    {"at": 0, "sound": "minecraft:entity.warden.emerge", "volume": 5, "pitch": 0.5, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"},
+    {"at": 20, "sound": "minecraft:entity.warden.heartbeat", "volume": 5, "pitch": 0.47, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"},
+    {"at": 40, "sound": "minecraft:entity.warden.heartbeat", "volume": 5, "pitch": 0.53, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"},
+    {"at": 60, "sound": "minecraft:entity.warden.heartbeat", "volume": 5, "pitch": 0.6, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"},
+    {"at": 80, "sound": "minecraft:entity.warden.heartbeat", "volume": 5, "pitch": 0.67, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"},
+    {"at": 100, "sound": "minecraft:entity.warden.heartbeat", "volume": 5, "pitch": 0.73, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"},
+    {"at": 120, "sound": "minecraft:entity.warden.heartbeat", "volume": 5, "pitch": 0.8, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"},
+    {"at": 120, "sound": "minecraft:entity.warden.roar", "volume": 6, "pitch": 0.5, "anchor": "heart", "offset": [0, 6.5, 0], "category": "hostile"}
+  ],
+  "shakes": [
+    {"at": 20, "strength": 0.5, "ticks": 6},
+    {"at": 40, "strength": 0.6, "ticks": 6},
+    {"at": 60, "strength": 0.7, "ticks": 6},
+    {"at": 80, "strength": 0.8, "ticks": 6},
+    {"at": 100, "strength": 0.9, "ticks": 6},
+    {"at": 120, "strength": 3.0, "ticks": 20}
+  ]
+}

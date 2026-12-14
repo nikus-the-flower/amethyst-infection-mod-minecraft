@@ -47,11 +47,8 @@ public final class ClientFx {
 				}
 			}
 		});
-		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.CameraShake.ID, (payload, context) -> {
-			shakeStrength = Math.max(shakeTicks > 0 ? shakeStrength : 0, payload.strength());
-			shakeTicks = Math.max(shakeTicks, payload.ticks());
-			shakeTotal = Math.max(shakeTicks, 1);
-		});
+		ClientPlayNetworking.registerGlobalReceiver(ModNetworking.CameraShake.ID, (payload, context) ->
+				addShake(payload.strength(), payload.ticks()));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			crystalRain = false;
 			shakeTicks = 0;
@@ -70,13 +67,31 @@ public final class ClientFx {
 
 	// ---- camera shake ---------------------------------------------------------------------------
 
+	/**
+	 * Starts (or strengthens) the shake: from the server's packets and from the shakes of a cutscene. There is one
+	 * shake, applied once to the camera (CameraMixin), whatever starts it.
+	 */
+	public static void addShake(float strength, int ticks) {
+		shakeStrength = Math.max(shakeTicks > 0 ? shakeStrength : 0, strength);
+		shakeTicks = Math.max(shakeTicks, ticks);
+		shakeTotal = Math.max(shakeTicks, 1);
+	}
+
+	public static void stopShake() {
+		shakeTicks = 0;
+	}
+
 	/** Yaw and pitch to add to the camera this frame, or null when it is still. Smooth: sums of slow and fast waves. */
 	public static float[] shake(float tickDelta) {
 		if (shakeTicks <= 0) {
 			return null;
 		}
 		float left = shakeTicks - tickDelta;
-		float amount = shakeStrength * MathHelper.clamp(left / Math.min(8.0f, shakeTotal), 0, 1);
+		float amount = shakeStrength * MathHelper.clamp(left / Math.min(8.0f, shakeTotal), 0, 1)
+				* com.amethystmod.client.cutscene.CutsceneSettings.shakeScale();
+		if (amount <= 0) {
+			return null;
+		}
 		MinecraftClient client = MinecraftClient.getInstance();
 		float t = (client.world == null ? 0 : client.world.getTime()) + tickDelta;
 		float yaw = MathHelper.sin(t * 2.1f) * 0.6f + MathHelper.sin(t * 5.3f + 1.7f) * 0.4f;
@@ -113,7 +128,8 @@ public final class ClientFx {
 
 	// ---- commands ---------------------------------------------------------------------------------
 
-	static void add(ClientWorld world, Entity entity) {
+	/** Adds a client-only entity (an effect) with an id far from the server's. */
+	public static void add(ClientWorld world, Entity entity) {
 		if (entity != null) {
 			entity.setId(nextId--);
 			if (nextId > -1000) {

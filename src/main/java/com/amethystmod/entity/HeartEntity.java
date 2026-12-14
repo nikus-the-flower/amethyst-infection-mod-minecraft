@@ -1,6 +1,9 @@
 package com.amethystmod.entity;
 
 import com.amethystmod.FightLog;
+import com.amethystmod.cutscene.Cutscene;
+import com.amethystmod.cutscene.CutsceneDirector;
+import com.amethystmod.ending.EndingWorld;
 import com.amethystmod.ModParticles;
 import com.amethystmod.VisualFx;
 import com.amethystmod.block.CrystalColor;
@@ -119,7 +122,11 @@ public class HeartEntity extends BossMob {
 	private int finalTicks = -1;
 	private int intro;
 	private int dying;
+	private boolean templeHeart;
+	private boolean inFinale;
 	private boolean introDone;
+	/** The intro scene while it plays (not saved: an interrupted intro starts over). */
+	private com.amethystmod.cutscene.Cutscene introScene;
 	private boolean pylonsSpawned;
 	private boolean fromNode;
 	/** World time of the last area ability whose reach covered a weak point (see {@link #noteAreaHit}). */
@@ -187,7 +194,7 @@ public class HeartEntity extends BossMob {
 
 	@Override
 	protected boolean barReady() {
-		return intro > 0 || introDone;
+		return !inFinale && (intro > 0 || introDone);
 	}
 
 	/** "The Amethyst Heart: stage N/5" */
@@ -242,6 +249,7 @@ public class HeartEntity extends BossMob {
 
 	public void setHome(BlockPos home) {
 		this.home = home.toImmutable();
+		templeHeart = true;
 	}
 
 	@Override
@@ -346,6 +354,7 @@ public class HeartEntity extends BossMob {
 
 	@Override
 	public boolean damage(DamageSource source, float amount) {
+		if (inFinale) return false;
 		if (source.isOf(DamageTypes.GENERIC_KILL) || source.isOf(DamageTypes.OUT_OF_WORLD)) {
 			return super.damage(source, amount);
 		}
@@ -415,6 +424,7 @@ public class HeartEntity extends BossMob {
 				removeNodes(world);
 			}
 		}
+		if (inFinale) return;
 		ambience(world);
 
 		if (dying > 0) {
@@ -557,28 +567,53 @@ public class HeartEntity extends BossMob {
 
 	// ---- scenes ----------------------------------------------------------------------------
 
-	/** The awakening: the Heart rises out of its slumber, then the pylons light up. */
+	/**
+	 * The awakening: the Heart rises out of its slumber, then the pylons light up. The camera, titles, sound
+	 * and shake are the scene {@code cutscenes/heart_intro.json}, played by each watching client; the server
+	 * starts the pose, keeps the players safe, drops the ring of spikes at the climax and starts the fight
+	 * once the scene is over (or skipped).
+	 */
 	private void introTick(ServerWorld world, List<ServerPlayerEntity> players) {
-		if (intro == 0) {
+		if (introScene == null) {
 			play(AN_AWAKEN, INTRO_TICKS);
-			Cutscenes.play(players, this, INTRO_TICKS, Text.translatable("title.amethystmod.heart"),
-					Text.translatable("title.amethystmod.heart.sub"));
-			Fx.sound(world, this, SoundEvents.ENTITY_WARDEN_EMERGE, 5.0f, 0.5f);
+			introScene = com.amethystmod.cutscene.Cutscene.builder(com.amethystmod.cutscene.CutsceneDirector.HEART_INTRO, INTRO_TICKS)
+					.world(world).viewers(players)
+					.follow("heart", this, Vec3d.ZERO, 0.0f, true)
+					.point("arena", center(), 0.0f)
+					.mark(INTRO_TICKS - 20, (scene, skipping) -> BossFx.spikeRing(world, center(), 9, 8, 1.6f))
+					.onEnd((scene, outcome) -> {
+						introScene = null;
+						if (isRemoved() || !outcome.completed()) {
+							return;
+						}
+						// the next tick of the Heart lights the pylons, once
+						introDone = true;
+						if (outcome == com.amethystmod.cutscene.Cutscene.Outcome.SKIPPED) {
+							play(AN_IDLE, 0);
+						}
+					})
+					.start();
 		}
 		intro++;
-		if (intro % 20 == 0) {
-			Fx.sound(world, this, SoundEvents.ENTITY_WARDEN_HEARTBEAT, 5.0f, 0.4f + intro / 300.0f);
-			Cutscenes.shake(world, center(), 50, 0.4f + intro / 200.0f, 6);
+	}
+
+	/**
+	 * Developer shortcut ({@code /amethyst heart kill}): ends the fight as the lethal hit of the last phase does,
+	 * so the ending plays (a plain {@code /kill} skips it). False if the Heart is already dying or in its ending.
+	 */
+	public boolean forceDeath(ServerWorld world) {
+		if (isRemoved() || inFinale || dying > 0) {
+			return false;
 		}
-		if (intro == INTRO_TICKS - 20) {
-			Fx.sound(world, this, SoundEvents.ENTITY_WARDEN_ROAR, 6.0f, 0.5f);
-			Cutscenes.shake(world, center(), 50, 3.0f, 20);
-			BossFx.spikeRing(world, center(), 9, 8, 1.6f);
-		}
-		if (intro >= INTRO_TICKS) {
-			introDone = true;
-			spawnPylons(world, players.size());
-		}
+		introDone = true;
+		transition = 0;
+		beginDeath(world);
+		return true;
+	}
+
+	/** How far the players who see the Heart's death and ending may stand from it. */
+	public static double deathAudience() {
+		return ARENA + 20;
 	}
 
 	private void beginDeath(ServerWorld world) {
@@ -594,9 +629,56 @@ public class HeartEntity extends BossMob {
 		for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, arena, e -> e instanceof CrystalKin && e != this)) {
 			e.damage(world.getDamageSources().genericKill(), Float.MAX_VALUE);
 		}
+		if (!EndingWorld.storyDone(world.getServer())) {
+			startFinale(world);
+			return;
+		}
 		Cutscenes.play(fighters(ARENA + 20), this, DEATH_TICKS, Text.translatable("title.amethystmod.heart.death"),
 				Text.translatable("title.amethystmod.heart.death.sub"));
 		Fx.sound(world, this, SoundEvents.ENTITY_WARDEN_DEATH, 6.0f, 0.4f);
+	}
+
+	/** Only the temple's own Heart may commit the world ending. Summoned Hearts rehearse it in place. */
+	private void startFinale(ServerWorld world) {
+		inFinale = true;
+		List<ServerPlayerEntity> players = fighters(ARENA + 20);
+		Cutscene.Builder scene = Cutscene.builder(CutsceneDirector.ENDING_DEMO, CutsceneDirector.ENDING_DEMO_TICKS)
+				.world(world).viewers(players).follow("final_heart", this, Vec3d.ZERO, 0, true);
+		EndingWorld.Layout layout = templeHeart ? EndingWorld.prepare(world, center(), getYaw()) : null;
+		boolean story = layout != null && layout.temple();
+		if (story) {
+			EndingWorld.stageFinale(scene, world, layout);
+		} else {
+			// a summoned Heart rehearses in place: the platform stands-in 96 blocks behind it, nothing breaks
+			float yaw = getYaw();
+			double rad = Math.toRadians(yaw);
+			Vec3d impact = center().add(96 * Math.sin(rad), 0, -96 * Math.cos(rad));
+			EndingWorld.stageRehearsal(scene, EndingWorld.standIn(impact, yaw), "apotheosis");
+			scene.mark(CutsceneDirector.ENDING_DEMO_TICKS - 1, (s, skip) -> CutsceneDirector.previewChoices(s));
+		}
+		scene.onEnd((s, outcome) -> {
+			inFinale = false;
+			if (!outcome.completed() || isRemoved()) {
+				if (story) EndingWorld.cancel(s);
+				if (!isRemoved()) {
+					dying = 0;
+					play(AN_IDLE, 0);
+					cooldown = 60;
+				}
+				return;
+			}
+			if (story) {
+				EndingWorld.finish(s);
+				// The choice screen handles the return home. Do not fire normal death, drops or rift.
+				discard();
+			} else {
+				if (!players.isEmpty()) {
+					attackingPlayer = players.get(0);
+					playerHitTimer = 100;
+				}
+				super.damage(world.getDamageSources().genericKill(), Float.MAX_VALUE);
+			}
+		}).start();
 	}
 
 	private void deathTick(ServerWorld world) {
@@ -1420,6 +1502,7 @@ public class HeartEntity extends BossMob {
 		Fx.sound(world, this, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), 6.0f, 0.5f);
 		Fx.sound(world, this, SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, 6.0f, 0.3f);
 		BossFx.spikeRing(world, center(), 12, 14, 2.0f);
+		if (!templeHeart || EndingWorld.storyDone(world.getServer())) return;
 		if (world.getRegistryKey() == AmethystWorld.WORLD) {
 			RiftManager.openTempleRift(world);
 		}
@@ -1443,6 +1526,7 @@ public class HeartEntity extends BossMob {
 		nbt.putInt("Stage", getStage());
 		nbt.putBoolean("PylonsSpawned", pylonsSpawned);
 		nbt.putBoolean("IntroDone", introDone);
+		nbt.putBoolean("TempleHeart", templeHeart);
 	}
 
 	@Override
@@ -1458,5 +1542,7 @@ public class HeartEntity extends BossMob {
 		}
 		pylonsSpawned = nbt.getBoolean("PylonsSpawned");
 		introDone = nbt.getBoolean("IntroDone");
+		templeHeart = nbt.contains("TempleHeart") ? nbt.getBoolean("TempleHeart")
+				: getWorld().getRegistryKey() == AmethystWorld.WORLD && com.amethystmod.world.TempleDesign.heartHome().equals(home);
 	}
 }

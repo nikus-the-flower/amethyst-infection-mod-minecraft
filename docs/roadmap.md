@@ -180,6 +180,12 @@ not look good enough:
 
 The first scene to rebuild is the Heart's 7-second intro, then the ending.
 
+**Status:** steps 1 and 2 are built (`docs/cutscenes.md`): the client camera,
+scene files, screen tracks, skipping (unanimous in a group), safe exits, the
+actor and effect interface for the ending's models, and the developer commands.
+The Heart's intro and phase-five ending run on it. Use `/cutscene demo` for a safe preview.
+Not done: a short version for repeat fights, the editor, post effects.
+
 ## 8. Heart ending
 
 A cutscene after phase 5, not a sixth phase:
@@ -207,7 +213,7 @@ The Heart is not killed and drops nothing (the Heart's core item is removed).
 
 Also:
 
-- Remove the "rift home" that opens after the Heart.
+- Done for the cinematic ending. Older completed saves retain the rift home.
 - Then Heart balance: a balance table and fight reports for the Heart.
 - A damage-per-second table for the weapons.
 

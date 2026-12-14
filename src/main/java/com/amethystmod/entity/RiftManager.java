@@ -1,6 +1,7 @@
 package com.amethystmod.entity;
 
 import com.amethystmod.world.AmethystWorld;
+import com.amethystmod.ending.EndingWorld;
 import com.amethystmod.world.StoryState;
 import com.amethystmod.world.TempleDesign;
 import com.amethystmod.world.TowerDesign;
@@ -48,7 +49,8 @@ public final class RiftManager {
 			if (amethyst.isChunkLoaded(ChunkPos.toLong(key)) && amethyst.getBlockState(key).isOf(com.amethystmod.block.ModBlocks.PORTAL_KEYSTONE)) {
 				com.amethystmod.world.PortalFrames.remove(amethyst, key);
 			}
-			if (story.heartDefeated) {
+			// Keep the way home in old saves. The cinematic ending returns players via their choice.
+			if (story.heartDefeated && !EndingWorld.storyDone(server)) {
 				ensure(amethyst, templeRift(), false);
 			}
 		}

@@ -145,7 +145,14 @@ public final class SelfTest {
 					log("tower and temple built after " + ticks + " ticks");
 					OUT.mkdirs();
 					sliceTower(server.getOverworld());
+					// Keep the new temple ticking while the map is sampled, even during tick sprint.
+					for (int cx = -3; cx <= 2; cx++) {
+						for (int cz = -3; cz <= 2; cz++) {
+							amethyst.setChunkForced(cx, cz, true);
+						}
+					}
 					sliceTemple(amethyst);
+					for (int cx=0;cx<=3;cx++) for (int cz=3;cz<=6;cz++) amethyst.setChunkForced(cx,cz,true);
 					int size = MAP_RADIUS * 2;
 					map = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
 					biomes = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
@@ -171,17 +178,14 @@ public final class SelfTest {
 					int total = biomeCounts.values().stream().mapToInt(Integer::intValue).sum();
 					biomeCounts.forEach((k, v) -> log(String.format("biome %s: %.1f%% (color #%06x)", k, 100.0 * v / total, biomeColors.get(k))));
 					log("maps written");
-					for (int cx = -3; cx <= 2; cx++) {
-						for (int cz = -3; cz <= 2; cz++) {
-							amethyst.setChunkForced(cx, cz, true);
-						}
-					}
 					phase = 2;
 					ticks = 0;
 				}
 			}
 			case 2 -> {
-				if (ticks == 60) {
+				if (ticks >= 60) {
+					if (ticks < 1200 && amethyst.getEntitiesByType(ModEntities.HEART,
+							new Box(-40, 60, -40, 40, 200, 40), Entity::isAlive).isEmpty()) return;
 					// the tower rift has been open all along, so its landing spots should be ready: no waiting
 					long t0 = System.nanoTime();
 					net.minecraft.util.math.Vec3d arrival = AmethystWorld.findArrival(amethyst, amethyst.getRandom());
@@ -396,14 +400,36 @@ public final class SelfTest {
 			heart.damage(world.getDamageSources().magic(), 1_000_000f);
 			log("Heart dealt a killing blow: dying=" + heart.isAlive() + " health " + heart.getHealth());
 		}
-		if (ticks == end + 160) {
+		if (ticks == end + 1460 && (!heart.isAlive() || com.amethystmod.ending.EndingWorld.storyDone(server))) {
+			throw new IllegalStateException("The phase-five finale committed before the tunnel");
+		}
+		if (ticks == end + com.amethystmod.cutscene.CutsceneDirector.ENDING_DEMO_TICKS + 40) {
+			if (heart.isAlive() || !com.amethystmod.ending.EndingWorld.storyDone(server)) {
+				throw new IllegalStateException("The phase-five finale did not commit");
+			}
+			verifyPlain(world);
 			log("after death scene: heart alive=" + heart.isAlive());
-			log("temple rift after the Heart: " + world.getEntitiesByType(ModEntities.RIFT,
-					new Box(BlockPos.ofFloored(com.amethystmod.entity.RiftManager.templeRift())).expand(3), e -> true).size()
-					+ ", old frame " + world.getBlockState(TempleDesign.portalKeystone()).getBlock());
+			int rifts = world.getEntitiesByType(ModEntities.RIFT,
+					new Box(BlockPos.ofFloored(com.amethystmod.entity.RiftManager.templeRift())).expand(3), e -> true).size();
+			if (rifts != 0) throw new IllegalStateException("Legacy temple rift spawned after the finale");
+			log("temple rift after the Heart: " + rifts + ", old frame " + world.getBlockState(TempleDesign.portalKeystone()).getBlock());
 			log("SUCCESS");
 			finish(server);
 		}
+	}
+
+	private static void verifyPlain(ServerWorld world) {
+		int spikes=0;
+		for (int x=0;x<64;x++) for (int z=49;z<106;z++) {
+			if (world.getBlockState(new BlockPos(x,105,z)).isOf(com.amethystmod.block.ModBlocks.AMETHYST_CRYSTAL_BLOCK)) spikes++;
+		}
+		for (int d=8;d<47;d++) {
+			var floor=BlockPos.ofFloored(com.amethystmod.ending.EndingSite.local(0,0,d));
+			if (world.getBlockState(floor.down()).isAir() || !world.getBlockState(floor).isAir())
+				throw new IllegalStateException("Blocked or missing landing corridor at "+floor);
+		}
+		if(spikes<1)throw new IllegalStateException("Missing plain crystals");
+		log("Crystal plain: "+spikes+" tall crystal blocks, clear flight corridor");
 	}
 
 	/** Infected columns (top block infected) and land columns (top block not water) in a square around a point. */

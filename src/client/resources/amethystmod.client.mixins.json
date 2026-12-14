@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "com.amethystmod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["LogoDrawerMixin", "CameraMixin", "DownloadingTerrainScreenMixin", "ReflectionSkyMixin"],
+  "client": ["LogoDrawerMixin", "CameraMixin", "DownloadingTerrainScreenMixin", "ReflectionSkyMixin", "CutsceneGameRendererMixin",
+    "CutsceneHudMixin", "CutsceneMouseMixin", "CutsceneKeyboardInputMixin", "CutsceneClientMixin",
+    "PlayerEntityAccessor", "CutsceneEntityMixin", "CutsceneLabelMixin", "CutscenePuppetModelMixin", "CutsceneHeldItemMixin",
+    "CutsceneToastMixin", "CutsceneSkyMixin", "CutsceneFogMixin"],
   "injectors": {"defaultRequire": 1}
 }

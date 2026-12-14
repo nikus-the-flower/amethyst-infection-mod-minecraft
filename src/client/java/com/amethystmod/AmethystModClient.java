@@ -36,6 +36,8 @@ public class AmethystModClient implements ClientModInitializer {
 
 		com.amethystmod.client.ModEntityRenderers.register();
 		com.amethystmod.client.ClientFx.register();
+		com.amethystmod.client.cutscene.CutsceneClient.register();
+		com.amethystmod.client.ending.EndingClient.register();
 		com.amethystmod.client.PurityHud.register();
 		com.amethystmod.client.ShatterOverlay.register();
 		com.amethystmod.client.ReflectionSky.register();

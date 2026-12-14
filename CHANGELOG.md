@@ -4,6 +4,22 @@ Newest version first.
 
 ## Unreleased
 
+### Cutscenes
+
+- Staged the ending in the real temple with a crystal plain, a 96-block impact site, separate arm breaches, a gradual dome collapse and a longer rise. The tunnel starts at 72 seconds.
+- The ending now plays in the real world: the real Temple of the Amethyst, its island, sky and story crystal, instead of a set above the clouds. You see yourself in it with your own skin, armour, elytra and cape; the blast throws you through the breaking wall into the crystal, the temple comes apart block by block in time with the real destruction, the giant rises over the ruins, and Ricardo takes your own hand. The sky sinks into violet dark and flashes with the big moments, on your client only.
+- `/cutscene demo` takes you to the temple's platform, plays the whole ending there and brings you back where you were (also after a quit or a crash). Nothing in the world changes: your client hides the temple's blocks during the scene and puts them back. You cannot be hurt while it plays.
+- Two operator shortcuts for testing the ending: `/amethyst heart skip` (Amitariel counts as defeated, you are taken in front of the Heart) and `/amethyst heart kill` (the Heart dies as by the last phase's final hit, so the ending plays; `/kill` skips it).
+- During the ending no hands, held items, hotbar, boss bars or toasts show, the real players and the Heart are not drawn (their actors stand in for them), and the camera never goes through a wall.
+- Added Ricardo and the Eye of Amethyst to the 77-second rehearsal. Run `/cutscene demo` to see a shield-wide beam, violet reflections, world-space fractures and a first-person fall, seven seals in several planes, the clash and the fall through the closing portal into the time tunnel. The tunnel keeps moving under the choice screen. The rehearsal leaves story progress unchanged.
+- Integrated the temple landing site, reversible arena break stages, debris, world aftermath and individual end screen. The landing site also generates at existing temples. The fifth phase now triggers the full finale, including the Heart strike, flight into the crystal, arena collapse and first-person rescue. The choice screen replaces the return rift in newly completed worlds. See `docs/ending-world.md` before using the world-changing developer test.
+- A new cutscene system: the camera of a scene is computed by your own client every frame (smooth paths, cuts, field of view, roll, first-person shots), so it no longer jerks. Scenes are files (`assets/amethystmod/cutscenes/*.json`, see `docs/cutscenes.md`) with cinema bars, fades, flashes, titles, subtitles typed out letter by letter, sound and shake on time, and room for models and effects.
+- Hold Enter to skip a scene; in a group everyone watching must agree, and the hint shows how many did. The key is in Controls.
+- While a scene plays you are safe and held in place, and your controls are taken (the menu and chat still work). Your status effects are no longer replaced by Resistance during a scene.
+- `/amethystcutscene shake|flash <0..1>` turns down the camera shake and the flashes; the game's Distortion Effects and Hide Lightning Flashes options count too.
+- The Heart's awakening is the first scene on the new system: a wide shot of the temple, a slow push in to the core, the roar. Skipping it starts the fight at once.
+- The short held moments of the bosses (Amitariel's scenes, the Heart's phase changes and fall) now turn your view smoothly on your own client instead of by teleports from the server.
+
 ### Items
 - Sixteen items are gone: the Flame Brand, Frost Edge, Storm Blade and Void Edge, the crystal hammer, the flame and frost staffs, the Aegis Heart, Thunder Shard, Gravity Orb, Stasis Crystal and Berserker Core, the flame and frost crystals, the portal core and the heart core. Their recipes, loot entries and pages in the guide went with them.
 - Jaybee Talis's hammer is now called Raskat. Ricardo sells it for 64 essence; it can no longer be crafted.

@@ -127,6 +127,9 @@ public class ModEntities {
 	private static <T extends AmethystMob> boolean canSpawnOnInfection(EntityType<T> type, ServerWorldAccess world,
 																		   SpawnReason reason, BlockPos pos, Random random) {
 		boolean amethystWorld = world.toServerWorld().getRegistryKey() == com.amethystmod.world.AmethystWorld.WORLD;
+		if (!amethystWorld && com.amethystmod.ending.EndingWorld.overworldCleared()) {
+			return false; // after the ending they never come back to the overworld
+		}
 		if (amethystWorld && pos.getX() * pos.getX() + pos.getZ() * pos.getZ() < 80 * 80) {
 			return false;
 		}

@@ -45,6 +45,7 @@ public class AmethystMod implements ModInitializer {
 		com.amethystmod.world.feature.AmethystFeatures.register();
 		SelfTest.register();
 		com.amethystmod.entity.Cutscenes.register();
+		com.amethystmod.ending.EndingWorld.register();
 		com.amethystmod.item.AmitarielSpearItem.register();
 		InfectionManager.register();
 		CoreManager.register();
@@ -55,6 +56,7 @@ public class AmethystMod implements ModInitializer {
 		com.amethystmod.item.PurifiedSpearItem.register();
 		com.amethystmod.item.PurityAegisItem.register();
 		com.amethystmod.entity.RiftManager.register();
+		com.amethystmod.entity.HeartCommands.register();
 		com.amethystmod.world.Reflection.register();
 		ModGameRules.register();
 
