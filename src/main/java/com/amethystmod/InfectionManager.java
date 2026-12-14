@@ -240,7 +240,7 @@ public final class InfectionManager {
 		for (WorldSites.Kind kind : WorldSites.Kind.values()) {
 			WorldSites.Site site = WorldSites.site(world.getServer(), kind);
 			if (site != null) {
-				list.add(new int[]{site.x, site.z, kind == WorldSites.Kind.HOUSE ? 34 : 26});
+				list.add(new int[]{site.x, site.z, kind.cleanRadius});
 			}
 		}
 		sites = list.toArray(new int[0][]);

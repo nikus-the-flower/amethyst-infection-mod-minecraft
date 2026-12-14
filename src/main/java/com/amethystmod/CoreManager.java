@@ -356,8 +356,8 @@ public final class CoreManager {
 		}
 		for (WorldSites.Kind kind : WorldSites.Kind.values()) {
 			WorldSites.Site site = WorldSites.site(world.getServer(), kind);
-			double free = kind == WorldSites.Kind.HOUSE ? HOUSE_FREE : 48;
-			if (site != null && (double) (site.x - x) * (site.x - x) + (double) (site.z - z) * (site.z - z) < free * free) {
+			double free = kind.coreFreeRadius;
+			if (site != null && (double) (site.x - x) * (site.x - x) + (double) (site.z - z) * (double) (site.z - z) < free * free) {
 				return false;
 			}
 		}

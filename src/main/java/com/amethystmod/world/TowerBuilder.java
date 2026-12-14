@@ -20,6 +20,7 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.loot.LootTable;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -34,6 +35,7 @@ import net.minecraft.world.Heightmap;
 import net.minecraft.world.chunk.ChunkStatus;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -50,7 +52,9 @@ public final class TowerBuilder {
 		return RegistryKey.of(RegistryKeys.LOOT_TABLE, Identifier.of(AmethystMod.MOD_ID, "chests/" + tier));
 	}
 	private static final int LAYERS_PER_TICK = 2;
-	private static final int COLUMNS_PER_TICK = 250;
+	private static final int COLUMNS_PER_TICK = 400;
+	/** Outer radius of smooth infected-rock terrain skirt around the 30-block host-rock mound. */
+	private static final int BLEND_RADIUS = 39;
 	/** Chunk range loaded while building (chunk coordinates). */
 	private static final int CHUNK_MIN = -4;
 	private static final int CHUNK_MAX = 3;
@@ -148,15 +152,18 @@ public final class TowerBuilder {
 				}
 			}
 
-			int top = 0;
+			int[] samples = new int[17];
+			int n = 0;
 			for (int i = -1; i < 16; i++) {
-				double radius = i < 0 ? 0 : (i < 8 ? 6 : 13);
+				double radius = i < 0 ? 0 : (i < 8 ? 10 : 24);
 				double a = Math.PI * 2 * i / 8;
 				int x = (int) Math.round(Math.cos(a) * radius);
 				int z = (int) Math.round(Math.sin(a) * radius);
-				top = Math.max(top, world.getTopY(Heightmap.Type.WORLD_SURFACE_WG, x, z));
+				samples[n++] = solidGroundY(x, z) + 1;
 			}
-			int baseY = firstBuild ? Math.min(Math.max(world.getSeaLevel() + 1, top), 140) : old.baseY;
+			Arrays.sort(samples, 0, n);
+			int groundY = samples[(n * 2) / 3];
+			int baseY = firstBuild ? Math.min(Math.max(world.getSeaLevel() + 1, groundY), 140) : old.baseY;
 			this.design = new TowerDesign(baseY);
 			this.y = design.bottomY();
 			this.lastY = clearOld ? Math.max(design.topY(), baseY + OLD_HEIGHT) : design.topY();
@@ -166,9 +173,9 @@ public final class TowerBuilder {
 			state.built = false;
 			state.markDirty();
 
-			for (int dx = -16; dx <= 16; dx++) {
-				for (int dz = -16; dz <= 16; dz++) {
-					if (dx * dx + dz * dz <= 250) {
+			for (int dx = -BLEND_RADIUS; dx <= BLEND_RADIUS; dx++) {
+				for (int dz = -BLEND_RADIUS; dz <= BLEND_RADIUS; dz++) {
+					if (dx * dx + dz * dz <= BLEND_RADIUS * BLEND_RADIUS) {
 						columns.add(new int[]{dx, dz});
 					}
 				}
@@ -176,26 +183,47 @@ public final class TowerBuilder {
 			planEntrance();
 		}
 
-		/** A short stair of blocks leads from the door down to the ground. */
+		/** Top solid natural terrain Y (ignoring trees, leaves, flowers and water). */
+		private int solidGroundY(int wx, int wz) {
+			int gy = world.getTopY(Heightmap.Type.OCEAN_FLOOR_WG, wx, wz) - 1;
+			BlockPos.Mutable m = new BlockPos.Mutable(wx, gy, wz);
+			for (int i = 0; i < 24 && gy > world.getBottomY() + 4; i++) {
+				BlockState s = world.getBlockState(m.set(wx, gy, wz));
+				if (!s.isAir() && s.getFluidState().isEmpty()
+						&& !s.isIn(BlockTags.LEAVES) && !s.isIn(BlockTags.LOGS)
+						&& !s.isReplaceable()) {
+					return gy;
+				}
+				gy--;
+			}
+			return gy;
+		}
+
+		/** A clear walkway and stair from the south door through the host-rock mound down to solid ground. */
 		private void planEntrance() {
 			int baseY = design.baseY;
-			for (int dz = 15; dz <= 31; dz++) {
-				int stepY = baseY - Math.max(0, dz - 15);
-				boolean reachedGround = false;
+			for (int dz = 15; dz <= TowerDesign.REACH; dz++) {
 				for (int dx = -3; dx <= 3; dx++) {
-					int ground = world.getTopY(Heightmap.Type.WORLD_SURFACE_WG, dx, dz) - 1;
-					if (stepY <= ground + 1) {
-						reachedGround = true;
+					int ground = solidGroundY(dx, dz);
+					if (dz <= 36) {
+						int stepY = ground >= baseY ? baseY : Math.max(ground, baseY - Math.max(0, dz - 15));
+						if (dz <= 30 || stepY > ground) {
+							for (int yy = Math.min(ground + 1, stepY); yy <= stepY; yy++) {
+								entrance.add(new Object[]{new BlockPos(dx, yy, dz), ModBlocks.AMETHYST_BRICKS.getDefaultState()});
+							}
+						}
+						int clearTop = Math.max(stepY + 6, Math.max(baseY + 5, ground + 4));
+						for (int yy = stepY + 1; yy <= clearTop; yy++) {
+							entrance.add(new Object[]{new BlockPos(dx, yy, dz), Blocks.AIR.getDefaultState()});
+						}
+					} else if (Math.abs(dx) <= 2) {
+						// Keep the southern approach sightline clear of overhanging outer crystals or hills
+						for (int yy = baseY + 1; yy <= Math.max(baseY + 5, ground + 2); yy++) {
+							if (yy <= baseY + 4 || design.stateAt(dx, yy, dz) != null) {
+								entrance.add(new Object[]{new BlockPos(dx, yy, dz), Blocks.AIR.getDefaultState()});
+							}
+						}
 					}
-					for (int yy = Math.min(ground + 1, stepY); yy <= stepY; yy++) {
-						entrance.add(new Object[]{new BlockPos(dx, yy, dz), ModBlocks.AMETHYST_BRICKS.getDefaultState()});
-					}
-					for (int yy = stepY + 1; yy <= stepY + 6; yy++) {
-						entrance.add(new Object[]{new BlockPos(dx, yy, dz), Blocks.AIR.getDefaultState()});
-					}
-				}
-				if (reachedGround && dz > 15) {
-					break;
 				}
 			}
 		}
@@ -206,18 +234,86 @@ public final class TowerBuilder {
 			}
 		}
 
+		/**
+		 * Supports the tower shaft (r <= 15.8), eliminates hanging outer mound/disc edges (15.8 < r <= 30),
+		 * and smoothstep-blends an infected-stone/dirt skirt (30 < r <= 38) into surrounding terrain.
+		 */
+		private void blendTowerColumn(int dx, int dz, BlockPos.Mutable m) {
+			double d = Math.hypot(dx, dz);
+			int ground = solidGroundY(dx, dz);
+			int surf = world.getTopY(Heightmap.Type.WORLD_SURFACE_WG, dx, dz) - 1;
+			double jitter = (Math.sin(dx * 0.21 + dz * 0.17) + Math.cos(dx * 0.13 - dz * 0.27)) * 0.7;
+
+			if (d <= 15.8) {
+				for (int yy = Math.max(world.getBottomY() + 2, ground); yy < design.baseY; yy++) {
+					place(m.set(dx, yy, dz),
+							yy == design.baseY - 1 ? ModBlocks.AMETHYST_BRICKS.getDefaultState() : ModBlocks.INFECTED_STONE.getDefaultState());
+				}
+				return;
+			}
+
+			if (d <= 30.0) {
+				int supportTop = design.baseY - 2;
+				for (int yy = Math.max(world.getBottomY() + 2, ground); yy <= supportTop; yy++) {
+					BlockState fill = yy >= supportTop - 1
+							? ModBlocks.CRYSTALLIZED_STONE.getDefaultState()
+							: ModBlocks.INFECTED_STONE.getDefaultState();
+					place(m.set(dx, yy, dz), fill);
+				}
+				// Clear trees/water/overhanging soil where the mound & entrance sit
+				if (ground > supportTop + 6 || surf > supportTop) {
+					int clearFrom = Math.max(supportTop + 1, design.baseY);
+					for (int yy = clearFrom; yy <= Math.max(surf, design.baseY + 8); yy++) {
+						BlockState s = world.getBlockState(m.set(dx, yy, dz));
+						if (!s.isAir() && (!s.getFluidState().isEmpty() || s.isIn(BlockTags.LOGS) || s.isIn(BlockTags.LEAVES) || s.isReplaceable())) {
+							place(m, Blocks.AIR.getDefaultState());
+						}
+					}
+				}
+				return;
+			}
+
+			double effOuter = 38.0 + jitter;
+			if (d > effOuter) {
+				return;
+			}
+			double u = Math.max(0.0, Math.min(1.0, (d - 30.0) / Math.max(1.0, effOuter - 30.0)));
+			double t = 1.0 - (u * u * (3.0 - 2.0 * u));
+			int targetY = (int) Math.round(ground + (design.baseY - 3 - ground) * t);
+
+			if (targetY > ground) {
+				for (int yy = Math.max(world.getBottomY() + 2, ground); yy <= targetY; yy++) {
+					BlockState fill = yy == targetY
+							? (d < 33.0 ? ModBlocks.CRYSTALLIZED_STONE.getDefaultState() : ModBlocks.INFECTED_DIRT.getDefaultState())
+							: ModBlocks.INFECTED_STONE.getDefaultState();
+					place(m.set(dx, yy, dz), fill);
+				}
+				for (int yy = targetY + 1; yy <= Math.max(surf, targetY + 6); yy++) {
+					BlockState s = world.getBlockState(m.set(dx, yy, dz));
+					if (!s.isAir() && (!s.getFluidState().isEmpty() || s.isIn(BlockTags.LOGS) || s.isIn(BlockTags.LEAVES) || s.isReplaceable())) {
+						place(m, Blocks.AIR.getDefaultState());
+					}
+				}
+			} else if (targetY < ground) {
+				for (int yy = targetY + 1; yy <= Math.max(surf, design.baseY + 12); yy++) {
+					BlockState s = world.getBlockState(m.set(dx, yy, dz));
+					if (!s.isAir()) {
+						place(m, Blocks.AIR.getDefaultState());
+					}
+				}
+				place(m.set(dx, targetY, dz), ModBlocks.INFECTED_DIRT.getDefaultState());
+			}
+		}
+
 		/** @return true when the job is finished. */
 		boolean tick() {
 			evacuate();
 			switch (stage) {
 				case 0 -> {
+					BlockPos.Mutable m = new BlockPos.Mutable();
 					for (int n = 0; n < COLUMNS_PER_TICK && index < columns.size(); n++, index++) {
 						int[] c = columns.get(index);
-						int ground = world.getTopY(Heightmap.Type.OCEAN_FLOOR_WG, c[0], c[1]) - 1;
-						for (int yy = ground; yy < design.baseY; yy++) {
-							place(new BlockPos(c[0], yy, c[1]),
-									yy == design.baseY - 1 ? ModBlocks.AMETHYST_BRICKS.getDefaultState() : ModBlocks.INFECTED_STONE.getDefaultState());
-						}
+						blendTowerColumn(c[0], c[1], m);
 					}
 					if (index >= columns.size()) {
 						stage = 1;

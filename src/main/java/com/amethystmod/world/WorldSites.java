@@ -8,8 +8,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -17,53 +15,62 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.PersistentState;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.source.BiomeCoords;
-import net.minecraft.world.gen.chunk.ChunkGenerator;
-import net.minecraft.world.gen.noise.NoiseConfig;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * The places of the story in the normal world: the starting house and the three ruins. They are chosen
- * once per world from its seed (on land, 250 to 1200 blocks from the centre, far apart), the house is
- * built when the world starts (and players appear in it in a new world), and each ruin is built the
- * first time a player comes near.
+ * The four story locations in the overworld: the Upgraded Cottage starting house and the three
+ * major ruins (Centre/Hub, Filan with its 3-floor Prismarine Bunker, and the Emperor's Palace).
+ *
+ * <p>Every new world places them at fixed coordinates within ~800 blocks of the Amethyst Tower (0, 0),
+ * while {@link SiteBuilder} adapts each building cleanly to whatever hills, valleys or shores exist
+ * at those coordinates on the world's seed.
  */
 public final class WorldSites {
 	public enum Kind {
-		HOUSE(250, 420, 5), RUINS(380, 720, 7), CRATER(600, 950, 6), CASTLE(900, 1200, 7);
+		/** Starting Upgraded Cottage (south-west of the Tower, ~412 blocks away). */
+		HOUSE(-320, 260, 42, 84),
+		/** Ruins of the Centre / Hub (south-east of the Tower, ~576 blocks away). */
+		RUINS(480, 320, 68, 86),
+		/** Ruins of Filan: pit + altar + Ricardo + 3-floor bunker + 6 surface ruins (north-east, ~707 blocks). */
+		CRATER(520, -480, 88, 112),
+		/** The Emperor's Palace ruins (north-west of the Tower, ~792 blocks away). */
+		CASTLE(-580, -540, 48, 72);
 
-		final int min;
-		final int max;
-		final int flatness;
+		public final int fixedX;
+		public final int fixedZ;
+		/** Clean radius kept free from surface infection painting. */
+		public final int cleanRadius;
+		/** Exclusion radius kept free from infection cores. */
+		public final int coreFreeRadius;
 
-		Kind(int min, int max, int flatness) {
-			this.min = min;
-			this.max = max;
-			this.flatness = flatness;
+		Kind(int fixedX, int fixedZ, int cleanRadius, int coreFreeRadius) {
+			this.fixedX = fixedX;
+			this.fixedZ = fixedZ;
+			this.cleanRadius = cleanRadius;
+			this.coreFreeRadius = coreFreeRadius;
 		}
 
 		public String id() {
 			return name().toLowerCase();
 		}
 
-		Blueprint design(long seed) {
+		public List<Blueprint.SitePiece> pieces(long seed) {
 			return switch (this) {
-				case HOUSE -> SiteDesigns.house(seed);
-				case RUINS -> SiteDesigns.surfaceRuins(seed);
-				case CRATER -> SiteDesigns.crater(seed);
-				case CASTLE -> SiteDesigns.castle(seed);
+				case HOUSE -> SiteDesigns.housePieces(seed);
+				case RUINS -> SiteDesigns.centrePieces(seed);
+				case CRATER -> SiteDesigns.filanPieces(seed);
+				case CASTLE -> SiteDesigns.palacePieces(seed);
 			};
 		}
 	}
 
-	/** One chosen place. */
+	/** One placed story site. */
 	public static final class Site {
 		public final Kind kind;
 		public int x;
@@ -119,6 +126,7 @@ public final class WorldSites {
 		}
 	}
 
+	private static final double BUILD_TRIGGER_DIST = 260.0;
 	private static SiteBuilder job;
 
 	private WorldSites() {
@@ -144,12 +152,12 @@ public final class WorldSites {
 		State state = State.get(world);
 		boolean fresh = world.getTime() < 200 && !state.sites.containsKey(Kind.HOUSE);
 		if (state.sites.size() < Kind.values().length) {
-			choose(world, state);
+			initFixedSites(world, state);
 		}
 		Site house = state.sites.get(Kind.HOUSE);
 		if (house != null && !house.built) {
-			// the house is small: built right away, so that players can appear in it
-			SiteBuilder b = new SiteBuilder(world, house, house.kind.design(seed(world, house.kind)));
+			// The starting house is compact: build synchronously once so players spawn safely inside
+			SiteBuilder b = new SiteBuilder(world, house, house.kind.pieces(seed(world, house.kind)));
 			while (!b.tick()) {
 				// keep building
 			}
@@ -164,65 +172,78 @@ public final class WorldSites {
 		return world.getSeed() * 31 + kind.ordinal() * 7919L + 0x5EEDL;
 	}
 
-	/** Picks every missing place: random angles and distances, on flat land, far from each other. */
-	private static void choose(ServerWorld world, State state) {
-		ChunkGenerator generator = world.getChunkManager().getChunkGenerator();
-		NoiseConfig noise = world.getChunkManager().getNoiseConfig();
-		Random random = Random.create(world.getSeed() ^ 0x5EED_A11EL);
+	/**
+	 * Places each missing story location near its fixed regional coordinates, snapping within +-120 blocks
+	 * to the flattest dry landmass (avoiding sheer alpine peaks and deep oceans without loading chunks).
+	 */
+	private static void initFixedSites(ServerWorld world, State state) {
 		for (Kind kind : Kind.values()) {
-			int bestX = 0;
-			int bestZ = kind.min;
-			for (int attempt = 0; attempt < 120; attempt++) {
-				double a = random.nextDouble() * Math.PI * 2;
-				double r = kind.min + random.nextDouble() * (kind.max - kind.min);
-				int x = (int) Math.round(Math.cos(a) * r);
-				int z = (int) Math.round(Math.sin(a) * r);
-				if (attempt == 0) {
-					bestX = x;
-					bestZ = z;
-				}
-				boolean far = true;
-				for (Site other : state.sites.values()) {
-					long dx = other.x - x;
-					long dz = other.z - z;
-					if (other.kind != kind && dx * dx + dz * dz < 220L * 220L) {
-						far = false;
-					}
-				}
-				if (far && goodLand(world, generator, noise, x, z, kind.flatness)) {
-					bestX = x;
-					bestZ = z;
-					break;
-				}
-			}
 			if (!state.sites.containsKey(kind)) {
-				state.sites.put(kind, new Site(kind, bestX, bestZ));
+				int[] pos = snapToFlatDryLand(world, kind);
+				state.sites.put(kind, new Site(kind, pos[0], pos[1]));
 			}
 		}
 		state.markDirty();
 		for (Site s : state.sites.values()) {
-			AmethystMod.LOGGER.info("Amethyst site {} at {}, {}", s.kind.id(), s.x, s.z);
+			AmethystMod.LOGGER.info("Amethyst site {} placed at ({}, {}) [anchor {}, {}]",
+					s.kind.id(), s.x, s.z, s.kind.fixedX, s.kind.fixedZ);
 		}
 	}
 
-	private static boolean goodLand(ServerWorld world, ChunkGenerator generator, NoiseConfig noise, int x, int z, int flatness) {
-		int min = Integer.MAX_VALUE;
-		int max = Integer.MIN_VALUE;
-		for (int[] o : new int[][]{{0, 0}, {14, 0}, {-14, 0}, {0, 14}, {0, -14}, {10, 10}, {-10, -10}, {10, -10}, {-10, 10}}) {
-			int h = generator.getHeight(x + o[0], z + o[1], Heightmap.Type.WORLD_SURFACE_WG, world, noise);
-			min = Math.min(min, h);
-			max = Math.max(max, h);
+	/** Fast noise-only search (+-120 blocks around fixedX/fixedZ) for a flat, dry plateau. */
+	private static int[] snapToFlatDryLand(ServerWorld world, Kind kind) {
+		var chunkMgr = world.getChunkManager();
+		var gen = chunkMgr.getChunkGenerator();
+		var noise = chunkMgr.getNoiseConfig();
+		int sea = world.getSeaLevel();
+		int span = switch (kind) {
+			case HOUSE -> 14;
+			case CASTLE -> 28;
+			case RUINS -> 42;
+			case CRATER -> 48;
+		};
+		int bestX = kind.fixedX;
+		int bestZ = kind.fixedZ;
+		double bestScore = Double.POSITIVE_INFINITY;
+
+		for (int ox = -120; ox <= 120; ox += 40) {
+			for (int oz = -120; oz <= 120; oz += 40) {
+				int cx = kind.fixedX + ox;
+				int cz = kind.fixedZ + oz;
+				int minH = Integer.MAX_VALUE;
+				int maxH = Integer.MIN_VALUE;
+				int sumH = 0;
+				int wet = 0;
+				int[][] pts = {
+						{0, 0}, {span, 0}, {-span, 0}, {0, span}, {0, -span},
+						{span, span}, {-span, span}, {span, -span}, {-span, -span}
+				};
+				for (int[] p : pts) {
+					int h = gen.getHeightInGround(cx + p[0], cz + p[1], Heightmap.Type.OCEAN_FLOOR_WG, world, noise);
+					minH = Math.min(minH, h);
+					maxH = Math.max(maxH, h);
+					sumH += h;
+					if (h < sea) {
+						wet++;
+					}
+				}
+				double avgH = sumH / (double) pts.length;
+				int relief = maxH - minH;
+				double score = relief * 6.5
+						+ Math.max(0.0, avgH - 88.0) * 3.5
+						+ wet * 160.0
+						+ Math.hypot(ox, oz) * 0.25;
+				if (score < bestScore) {
+					bestScore = score;
+					bestX = cx;
+					bestZ = cz;
+				}
+			}
 		}
-		if (min <= world.getSeaLevel() + 1 || max > 150 || max - min > flatness) {
-			return false;
-		}
-		RegistryEntry<Biome> biome = generator.getBiomeSource().getBiome(BiomeCoords.fromBlock(x), BiomeCoords.fromBlock(max),
-				BiomeCoords.fromBlock(z), noise.getMultiNoiseSampler());
-		return !biome.isIn(BiomeTags.IS_OCEAN) && !biome.isIn(BiomeTags.IS_RIVER) && !biome.isIn(BiomeTags.IS_BEACH)
-				&& !biome.isIn(BiomeTags.IS_DEEP_OCEAN);
+		return new int[]{bestX, bestZ};
 	}
 
-	/** Ruins are built when somebody first comes within about two hundred blocks. */
+	/** Ruins build incrementally when a player first approaches within 260 blocks. */
 	private static void tick(MinecraftServer server) {
 		if (job != null) {
 			if (job.tick()) {
@@ -242,7 +263,7 @@ public final class WorldSites {
 			for (ServerPlayerEntity p : world.getPlayers()) {
 				double dx = p.getX() - site.x;
 				double dz = p.getZ() - site.z;
-				if (dx * dx + dz * dz < 200 * 200) {
+				if (dx * dx + dz * dz < BUILD_TRIGGER_DIST * BUILD_TRIGGER_DIST) {
 					build(world, site);
 					return;
 				}
@@ -252,13 +273,13 @@ public final class WorldSites {
 
 	public static void build(ServerWorld world, Site site) {
 		if (job == null) {
-			job = new SiteBuilder(world, site, site.kind.design(seed(world, site.kind)));
+			job = new SiteBuilder(world, site, site.kind.pieces(seed(world, site.kind)));
 		}
 	}
 
-	/** Runs a site's build to the end right now (the self-test and the command use it). */
+	/** Runs a site's build to completion synchronously (used by SelfTest and commands). */
 	public static void buildNow(ServerWorld world, Site site) {
-		SiteBuilder b = new SiteBuilder(world, site, site.kind.design(seed(world, site.kind)));
+		SiteBuilder b = new SiteBuilder(world, site, site.kind.pieces(seed(world, site.kind)));
 		while (!b.tick()) {
 			// keep building
 		}

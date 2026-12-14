@@ -615,16 +615,25 @@ public final class SelfTest {
 				}
 				BlockPos o = site.origin();
 				world.setChunkForced(o.getX() >> 4, o.getZ() >> 4, true);
+				int scanR = (kind == com.amethystmod.world.WorldSites.Kind.HOUSE) ? 24
+						: (kind == com.amethystmod.world.WorldSites.Kind.CASTLE ? 40 : 68);
 				int chests = 0;
-				for (BlockPos p : BlockPos.iterate(o.add(-30, -16, -30), o.add(30, 14, 30))) {
+				for (BlockPos p : BlockPos.iterate(o.add(-scanR, -16, -scanR), o.add(scanR, 14, scanR))) {
 					if (world.getBlockState(p).isOf(net.minecraft.block.Blocks.CHEST)) {
 						chests++;
 					}
 				}
+				if (kind == com.amethystmod.world.WorldSites.Kind.CRATER) {
+					if (world.getBlockState(o.add(0, -69, -4)).isOf(net.minecraft.block.Blocks.CHEST)) {
+						chests++; // Floor 3 Sanctum Purity Shard chest
+					}
+				}
 				log("Site " + kind.id() + " at " + o + " (distance " + Math.round(Math.sqrt((double) o.getX() * o.getX() + (double) o.getZ() * o.getZ()))
 						+ "), chests " + chests);
-				topView(world, o, 34, "site_" + kind.id() + "_top.png");
-				slice(world, o.getX(), o.getZ() - 34, o.getZ() + 34, o.getY() - 16, o.getY() + 18, "site_" + kind.id() + "_slice.png");
+				topView(world, o, scanR, "site_" + kind.id() + "_top.png");
+				int yLow = (kind == com.amethystmod.world.WorldSites.Kind.CRATER) ? o.getY() - 78 : o.getY() - 16;
+				int sliceR = Math.min(scanR, 44);
+				slice(world, o.getX(), o.getZ() - sliceR, o.getZ() + sliceR, yLow, o.getY() + 26, "site_" + kind.id() + "_slice.png");
 			}
 			log("spawn point " + world.getSpawnPos());
 			com.amethystmod.world.WorldSites.Site crater = com.amethystmod.world.WorldSites.site(world.getServer(), com.amethystmod.world.WorldSites.Kind.CRATER);
