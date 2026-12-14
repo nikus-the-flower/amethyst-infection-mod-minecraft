@@ -3,3 +3,27 @@ build/
 run/
 .idea/
 *.iml
+.claude/
+/logs/
+__pycache__/
+*.pyc
+
+# Concept work (viewers, renders, model studies) stays local. Only the sources
+# tools/build_mod_sites.py reads are kept: the ruins' v2 variants, the library
+# original, the extractor and the starting house.
+/tools/concepts/*
+!/tools/concepts/ruins/
+/tools/concepts/ruins/*
+!/tools/concepts/ruins/README.md
+!/tools/concepts/ruins/extract.py
+!/tools/concepts/ruins/ruinify.py
+!/tools/concepts/ruins/variants/
+/tools/concepts/ruins/variants/*
+!/tools/concepts/ruins/variants/v2/
+!/tools/concepts/ruins/structures/
+/tools/concepts/ruins/structures/*
+!/tools/concepts/ruins/structures/filan_library_full.json
+!/tools/concepts/spawn_house/
+/tools/concepts/spawn_house/*
+!/tools/concepts/spawn_house/build_houses.py
+!/tools/concepts/spawn_house/houses/
